@@ -874,9 +874,11 @@ This section reports the results on the test part. Unless stated otherwise, the 
 
 Table~\ref{tab:stage_gains} reports, for every stage and platform, the model selected by \eqref{eq:selection} with its gains on the test part, and the model of each prefetching stage selected behind the S2 model $m^H_2(p)$ by \eqref{eq:behind}.
 
-Only S2 pays off on its own. Its selected model raises the hit ratio by 1.8 points over ARC on every platform, about 9\% in relative terms, and saves 3.0 to 11.4~J of system energy over the test part; the saving on Class~2 is not significant. The platform changes which S2 model is selected. On Class~1, MLP-L gains the most on the validation part, 3.22 points, but it adds 26~J to the node and loses energy, so the selection falls to MLP-S; the other classes select MLP-L in four of the five seeds. S1 changes the hit ratio by less than 0.2 points, since ARC already captures the popularity that S1 predicts; only its small loss on Class~1 is significant.
+Only S2 pays off on its own, and on the smallest platform only weakly. On Classes~2 to~4, its selected model raises the hit ratio by 1.8 to 2.5 points over ARC, about 9\% to 13\% in relative terms, and saves 4.8 to 9.1~J of system energy over the test part; all of these gains are significant. On Class~1, the selection varies between seeds. In two seeds it picks MLP-S, which gains 1.3 points; in three it picks the linear model, which leaves the hit ratio unchanged but saves energy by rejecting large items. The mean gain, $+0.42\pm1.01$ points and $+10.4\pm10.0$~J, is therefore not significant. The cause is memory: with the indexes charged, Class~1 keeps only 676 requests, about 21~min of demand, and the features of S2 describe few of the cached items. MLP-L gains up to 3.6 points on the validation part of Class~2 but adds 27~J to the node on Class~1, so it is selected on Classes~2 to~4 only. S1 changes the hit ratio by less than 0.1 points, since ARC already captures the popularity that S1 predicts, and none of its changes is significant.
 
-On their own, S3 and S4 lower the hit ratio. On the validation part, S3 MLP-S loses 1.98 points on Classes~2 to~4, S4 loses 0.5 to 1.1 points, and both add backhaul traffic. The cause is the admission policy: ARC inserts every prefetched item, so the wrong prefetches, about four in five, push useful items out of the cache. Behind the learned S2 model, the same S3 models raise the hit ratio by about 1.8 points on Classes~2 to~4, because S2 admits only the candidates that it expects to be requested. On Class~1, S3 gains 0.45 points behind S2: its history of about 1,900 requests contains few transitions, so S3 finds fewer candidates. Behind S2, S1 and S4 add at most 0.11 points, and their confidence intervals include zero.
+On their own, S3 and S4 lower the hit ratio. On the validation part, S3 MLP-S loses 1.95 points on Classes~3 and~4 and 0.7 points on Class~2, S4 loses up to 1.1 points, and both add backhaul traffic. The cause is the admission policy: ARC inserts every prefetched item, so the wrong prefetches, about four in five, push useful items out of the cache. Behind the learned S2 model, the same S3 models raise the hit ratio by 1.9 points on Classes~3 and~4 and by 1.3 points on Class~2, because S2 admits only the candidates that it expects to be requested. Class~2 gains less because the user index shortens its history to 5,705 requests. On Class~1, S3 loses about 0.4 points even behind S2: its history of 443 requests contains too few successions. Behind S2, S1 and S4 add at most 0.21 points, and their confidence intervals include zero except for S4 on Classes~3 and~4, which adds about 0.2 points.
+
+Table~\ref{tab:ablation} separates the sources of these gains. The ablation rows are discussed with the results of the sweeps below.
 
 \begin{table*}[t]
 \centering
@@ -888,17 +890,17 @@ On their own, S3 and S4 lower the hit ratio. On the validation part, S3 MLP-S lo
 Stage & Class 1 & Class 2 & Class 3 & Class 4 \\
 \midrule
 %<TAB:stage_gains>
-S1, $\Delta H_1$ & Varies (3/5): $-0.15\pm0.08$ & Varies (4/5): $-0.05\pm0.11$ & Varies: $-0.05\pm0.08$ & Varies: $-0.05\pm0.08$ \\
-S1, $G_1$ (J) & $-1.2\pm4.0$ & $+0.8\pm1.7$ & $+1.5\pm0.9$ & $+1.5\pm0.9$ \\
-S2, $\Delta H_2$ & S: $+1.82\pm0.66$ & Varies: $+1.83\pm0.39$ & Varies: $+1.82\pm0.41$ & Varies: $+1.82\pm0.41$ \\
-S2, $G_2$ (J) & $+11.4\pm1.2$ & $+3.0\pm3.9$ & $+9.1\pm2.1$ & $+9.1\pm2.1$ \\
+S1, $\Delta H_1$ & Varies (3/5): $+0.00\pm0.08$ & Varies (4/5): $-0.06\pm0.08$ & Varies: $-0.05\pm0.08$ & Varies: $-0.05\pm0.08$ \\
+S1, $G_1$ (J) & $-0.5\pm1.7$ & $+0.8\pm0.8$ & $+1.5\pm0.9$ & $+1.5\pm0.9$ \\
+S2, $\Delta H_2$ & Varies: $+0.42\pm1.01$ & L: $+2.50\pm0.35$ & Varies: $+1.82\pm0.41$ & Varies: $+1.82\pm0.41$ \\
+S2, $G_2$ (J) & $+10.4\pm10.0$ & $+4.8\pm2.5$ & $+9.1\pm2.1$ & $+9.1\pm2.1$ \\
 S3, $\Delta H_3$ & Baseline & Baseline & Baseline & Baseline \\
 S4, $\Delta H_4$ & Baseline & Baseline & Baseline & Baseline \\
 \midrule
 \multicolumn{5}{@{}l@{}}{\emph{Behind the S2 model $m^H_2(p)$, selected by \eqref{eq:behind}}} \\
-S1, $\Delta H^A_1$ & Varies (4/5): $-0.05\pm0.11$ & Varies: $+0.05\pm0.09$ & Varies: $+0.09\pm0.14$ & Varies: $+0.11\pm0.12$ \\
-S3, $\Delta H^A_3$ & Varies: $+0.45\pm0.11$ & Varies: $+1.77\pm0.14$ & Varies: $+1.83\pm0.21$ & Varies: $+1.81\pm0.10$ \\
-S4, $\Delta H^A_4$ & Varies (3/5): $-0.07\pm0.15$ & Varies: $-0.00\pm0.10$ & Varies (4/5): $+0.01\pm0.18$ & Varies (3/5): $-0.01\pm0.18$ \\
+S1, $\Delta H^A_1$ & Baseline (2/5) & Varies (4/5): $+0.03\pm0.08$ & Varies: $+0.08\pm0.16$ & Varies: $+0.09\pm0.14$ \\
+S3, $\Delta H^A_3$ & Baseline (1/5) & Varies: $+1.26\pm0.25$ & Varies: $+1.91\pm0.14$ & Varies: $+1.85\pm0.20$ \\
+S4, $\Delta H^A_4$ & Baseline (1/5) & S: $+0.11\pm0.17$ & Varies: $+0.17\pm0.12$ & Varies: $+0.21\pm0.16$ \\
 %</TAB:stage_gains>
 \bottomrule
 \multicolumn{5}{@{}l@{}}{\scriptsize Selected model (S: MLP-S; L: MLP-L; Lin: linear; Varies: differs between seeds) and gain in percentage points; $G_j$ in joules over the 14.4-h test part.}\\
@@ -930,7 +932,7 @@ Configuration & Class 1 & Class 2 & Class 3 & Class 4 & Class 1 & Class 3 \\
 
 Table~\ref{tab:loss_split} decomposes the gap between the gain of the selected S2 model on $p^\infty$ and its gain on each platform into the memory loss and the latency loss of \eqref{eq:loss_split}.
 
-The latency loss is at most 0.03 points on every platform. Even the slowest S2 decision, 17 inferences of MLP-L on Class~1, takes 13~ms, well within the fetch delay of the missed item, which is at least 54~ms. On Classes~2 to~4, the history reaches its bound, so the memory loss is zero. On Class~1, the memory loss is negative, $-0.61$ points: the S2 model gains more with the short history of 1,917 requests than with 20,000. A likely reason is that with a short history more items have no recorded earlier request, the model assigns them a low probability of reuse, and the admission rule rejects more items that are requested only once. On the validation part, $\Delta H_2$ of S2 MLP-S therefore varies by 20\% across the platforms, from 2.42 to 2.90 points. This exceeds the 10\% threshold of H2, but the variation is caused by memory and not by the deadline of S2, so H2 holds in its threshold but not in its mechanism.
+The latency loss is at most 0.02 points on every platform. Even the slowest selected S2 decision, 17 inferences of MLP-L with their features on Class~2, takes about 2.6~ms, well within the fetch delay of the missed item, which is at least 54~ms. On Classes~3 and~4, the history reaches its bound, so the memory loss is zero. The memory loss has opposite signs on the two smaller platforms. On Class~2, it is $-0.75$ points: the S2 model gains more with a history of 8,442 requests than with 20,000. A likely reason is that with a shorter history more items have no recorded earlier request, the model assigns them a low probability of reuse, and the admission rule rejects more items that are requested only once. On Class~1, the history of 676 requests is too short for this effect: most cached items then have no recorded request, the model cannot tell them apart, and the memory loss is $+0.50$ points. On the validation part, $\Delta H_2$ of S2 MLP-S is 0.56 points on Class~1, 2.90 on Class~2, and 2.43 on Classes~3 and~4. This variation exceeds the 10\% threshold of H2, but it is caused by memory and not by the deadline of S2, so H2 holds in its threshold but not in its mechanism.
 
 \begin{table}[t]
 \centering
@@ -943,8 +945,8 @@ The latency loss is at most 0.03 points on every platform. Even the slowest S2 d
 Platform & $\Delta H_2(p^\infty)$ & $\Delta H_2(\bar p)$ & $\Delta H_2(p)$ & $L^\rmsub{mem}_2$ & $L^\rmsub{lat}_2$ \\
 \midrule
 %<TAB:loss_split>
-Class 1 & 1.24 & 1.85 & 1.82 & -0.61 & +0.03 \\
-Class 2 & 1.82 & 1.82 & 1.83 & +0.00 & -0.02 \\
+Class 1 & 0.92 & 0.43 & 0.42 & +0.50 & +0.01 \\
+Class 2 & 1.77 & 2.52 & 2.50 & -0.75 & +0.02 \\
 Class 3 & 1.82 & 1.82 & 1.82 & +0.00 & +0.00 \\
 Class 4 & 1.82 & 1.82 & 1.82 & +0.00 & +0.00 \\
 %</TAB:loss_split>
@@ -956,9 +958,9 @@ Class 4 & 1.82 & 1.82 & 1.82 & +0.00 & +0.00 \\
 
 Table~\ref{tab:combined} reports the energy-neutral pipeline $\bpi^\star_p$ of \eqref{eq:combined} and the hit-ratio-oriented pipeline $\bpi^H_p$ on each platform.
 
-The energy-neutral pipeline contains the selected S2 model on every platform and, in most seeds on Classes~2 to~4, also an S1 model. It raises the hit ratio by 1.85 to 1.89 points and the byte hit ratio by 1.2 to 1.6 points, reduces the backhaul load by 1.4\% to 1.7\% and the mean delay by 2.5 to 2.9~ms out of 174~ms, and saves 4.0 to 10.4~J. Its interaction $I_p$ lies between $+0.05$ and $+0.12$ points; it is positive, so H3 is not supported. The mixed configuration, in which every stage uses its own best platform, runs S2 MLP-L on Class~3 or~4 and gains as much as the S2 model alone on those classes.
+The energy-neutral pipeline contains the selected S2 model on every platform and, in most seeds on Classes~2 to~4, also an S1 model. On Classes~2 to~4, it raises the hit ratio by 1.9 to 2.5 points and the byte hit ratio by 1.2 to 1.6 points, reduces the backhaul load by 1.4\% to 1.6\% and the mean delay by 2.5 to 3.3~ms out of 174~ms, and saves 4.2 to 10.4~J. On Class~1, its gain of $0.44\pm1.05$ points is not significant, although it saves $11.1\pm10.5$~J. Its interaction $I_p$ lies between $+0.03$ and $+0.10$ points and is significantly positive only on Classes~3 and~4, so H3 is not supported. The mixed configuration, in which every stage uses its own best platform, runs S2 MLP-L on Class~3 or~4 and gains as much as the S2 model alone on those classes.
 
-The hit-ratio-oriented pipeline roughly doubles the gain. On Classes~2 to~4, it combines S2, mostly MLP-L, with S3, and in some seeds with S1 or S4. It raises the hit ratio by 3.6 to 3.7 points, about 19\% in relative terms, with confidence half-widths of at most 0.36 points, and the byte hit ratio by 2.9 points. It cuts the mean delay by 5.4 to 5.5~ms, twice as much as $\bpi^\star_p$. The price is backhaul traffic. The wrong prefetches increase the backhaul load by 31\% to 32\%, and the system energy by 232 to 244~J at the nominal $e_\rmsub{b}=1~\mu$J/B, about 0.23~J per additional hit. Almost all of this energy is spent on the link: the node adds 0.8~J on Class~3, 3.8~J on Class~4, and 19.5~J on Class~2, whose slow wake-up and history scans make every S3 decision expensive. The link part scales with $e_\rmsub{b}$, so on a backhaul that costs 0.1~$\mu$J/B the pipeline costs 24~J on Class~3, 27~J on Class~4, and 42~J on Class~2; on such a link the platform decides much of the price. On Class~1, $\bpi^H_p$ gains 2.8 points, 14\% in relative terms, at a much lower cost, 4\% more backhaul bytes and 49~J, of which 22~J are spent on the node, mostly by S2 MLP-L. Its short history limits how many candidates S3 finds, so it prefetches less, wastes less, and gains less.
+The hit-ratio-oriented pipeline roughly doubles the gain on Classes~2 to~4. It combines S2, mostly MLP-L, with S3, and in some seeds with S1 or S4. It raises the hit ratio by 3.7 to 3.8 points, about 19\% in relative terms, with confidence half-widths of at most 0.34 points, and the byte hit ratio by 2.8 to 2.9 points. It cuts the mean delay by 5.3 to 5.5~ms, about twice as much as $\bpi^\star_p$. The price is backhaul traffic. The wrong prefetches increase the backhaul load by 29\% on Classes~3 and~4 and by 14\% on Class~2, whose shorter history yields fewer S3 candidates, and the system energy by 210 to 212~J and 116~J at the nominal $e_\rmsub{b}=1~\mu$J/B, about 0.2~J per additional hit on Classes~3 and~4 and 0.1~J on Class~2. Almost all of this energy is spent on the link: the node adds 0.6~J on Class~3, 3.1~J on Class~4, and 12.6~J on Class~2, whose slow wake-up makes every S3 decision expensive. The link part scales with $e_\rmsub{b}$, so on a backhaul that costs 0.1~$\mu$J/B the pipeline costs about 22~J on Class~3, 24~J on Class~4, and 23~J on Class~2; on such a link the node energy is a large part of the price. On Class~1, no S3 model is selected behind S2, and $\bpi^H_p$ consists mostly of S2 with a gain of $0.71\pm1.23$ points.
 
 \begin{table*}[t]
 \centering
@@ -973,10 +975,10 @@ The hit-ratio-oriented pipeline roughly doubles the gain. On Classes~2 to~4, it 
 Class & Models & $\Delta H$ (pts) & $G$ (J) & Models & $\Delta H$ (pts) & $\Delta D$ (ms) & Backhaul & $\Delta E_\rmsub{sys}$ (J) \\
 \midrule
 %<TAB:combined>
-1 & S2-S & $+1.85\pm0.65$ & $+9.9\pm2.6$ & S2-L$^\ast$, S3-L$^\ast$ & $+2.76\pm0.24$ & $-3.9$ & $+4\%$ & $+49$ \\
-2 & S1-S$^\ast$, S2-L$^\ast$ & $+1.85\pm0.40$ & $+4.0\pm3.9$ & S1-L$^\ast$, S2-L$^\ast$, S3-L$^\ast$ & $+3.66\pm0.27$ & $-5.5$ & $+31\%$ & $+244$ \\
-3 & S1-S$^\ast$, S2-L$^\ast$ & $+1.87\pm0.45$ & $+10.4\pm3.0$ & S1-S$^\ast$, S2-L$^\ast$, S3-L$^\ast$, S4-S$^\ast$ & $+3.64\pm0.36$ & $-5.4$ & $+32\%$ & $+232$ \\
-4 & S1-S$^\ast$, S2-L$^\ast$ & $+1.89\pm0.42$ & $+10.4\pm3.2$ & S2-L$^\ast$, S3-S$^\ast$ & $+3.62\pm0.33$ & $-5.5$ & $+32\%$ & $+236$ \\
+1 & S2-Lin$^\ast$ & $+0.44\pm1.05$ & $+11.1\pm10.5$ & S2-S$^\ast$ & $+0.71\pm1.23$ & $-0.9$ & $-1\%$ & $+4$ \\
+2 & S2-L & $+2.51\pm0.32$ & $+4.2\pm2.6$ & S1-Lin$^\ast$, S2-L, S3-L$^\ast$, S4-S$^\ast$ & $+3.75\pm0.34$ & $-5.3$ & $+14\%$ & $+116$ \\
+3 & S1-S$^\ast$, S2-L$^\ast$ & $+1.87\pm0.45$ & $+10.4\pm3.0$ & S2-L$^\ast$, S3-S$^\ast$ & $+3.72\pm0.34$ & $-5.5$ & $+29\%$ & $+210$ \\
+4 & S1-S$^\ast$, S2-L$^\ast$ & $+1.86\pm0.44$ & $+10.3\pm3.1$ & S2-L$^\ast$, S3-L$^\ast$ & $+3.71\pm0.25$ & $-5.4$ & $+29\%$ & $+212$ \\
 %</TAB:combined>
 \bottomrule
 \multicolumn{9}{@{}l@{}}{\scriptsize Models: the implementation of each stage in the majority of the seeds; S: MLP-S; L: MLP-L; Lin: linear; $^\ast$: not in every seed.}\\
@@ -1058,9 +1060,9 @@ $C$ & $H(\bpi^0)$ & $\bpi^\star_p$ & $\bpi^H_p$ & $\bpi^\star_p$ & $\bpi^H_p$ \\
 
 On MovieTweetings, the baseline $\bpi^0$ reaches $H=0.391$ on the test part, against 0.495 for Belady's rule. The demand is more concentrated than in the synthetic trace: 1\% of the movies receive 43\% of the ratings. We evaluate Classes~1 and~3, which bound the platforms in memory and energy, with three seeds.
 
-The admission stage again pays off. In the energy-neutral pipeline, the selected S2 model, MLP-S on Class~1 and MLP-L on Class~3, raises the hit ratio by $1.07\pm0.18$ points on Class~1 and by $1.25\pm0.32$ points on Class~3, about 3\% in relative terms. It reduces the backhaul load by 1.7\% to 2.0\% and saves 3.6 to 6.4~J. As on the synthetic trace, Class~1 selects the smaller model, because S2 MLP-L loses 11.8~J on it on the validation part; the latency loss is at most 0.01 points, and the memory loss on Class~1 lies between $-0.10$ and $+0.11$ points.
+The admission stage again pays off where the history is long enough. On Class~3, the selected S2 model, MLP-L in every seed, raises the hit ratio by $1.23\pm0.33$ points, about 3\% in relative terms, reduces the backhaul load by 2.0\%, and saves $6.4\pm1.7$~J; the energy-neutral pipeline, which adds S1 in one seed, gains $1.25\pm0.32$ points. The latency loss is at most 0.01 points. On Class~1, the history holds only 685 requests, and every S2 model lowers the validation hit ratio, by 0.6 to 0.9 points, so the benchmark keeps ARC, and both pipelines reduce to the baseline with a linear S1 model, which changes the hit ratio by $-0.04\pm0.08$ points.
 
-Next-request prediction does not help on this trace. On their own, the S3 models change the validation hit ratio by at most 0.07 points, and behind S2 they lose up to 0.12 points, so no S3 model is selected. The hit-ratio-oriented pipeline therefore coincides with the energy-neutral one up to the choice of S1 and gains 1.14 points on Class~1 and 1.23 points on Class~3. The scorer separates the next movie from the other candidates about as well as on the synthetic trace, with an area under the ROC curve of 0.80, but only 1.6\% of the candidates are the next movie of the user, against 4.4\% on the synthetic trace. At $\theta_3=0.10$, five in six prefetches are wrong. The consecutive ratings of a user are less regular than the successions of the synthetic generator, so the gain of prefetching depends on the trace, whereas the gain of admission and eviction carried over.
+Next-request prediction helps little on this trace. On their own, the S3 models change the validation hit ratio by at most 0.09 points. Behind S2 on Class~3, they add 0.11 to 0.17 points, so the hit-ratio-oriented pipeline gains $1.38\pm0.40$ points; since its prefetches are few, it still reduces the backhaul load by 1.6\% and saves 4.7~J. The scorer separates the next movie from the other candidates about as well as on the synthetic trace, with an area under the ROC curve of 0.80, but only 1.6\% of the candidates are the next movie of the user, against 4.4\% on the synthetic trace. The consecutive ratings of a user are less regular than the successions of the synthetic generator, so the gain of prefetching depends on the trace, whereas the gain of admission and eviction carried over wherever the platform keeps a history of a few hours.
 
 \section{Hardware Analysis}\label{sec:hw}
 
@@ -1068,7 +1070,7 @@ This section explains the results of Section~\ref{sec:results} in terms of the h
 
 \subsection{Where the Cycles Go}
 
-The models of every stage are small: MLP-L has 4,544 to 4,736 MAC operations, and all of its operators run on the accelerator of Class~3. The DSP instructions of the Cortex-M4 reduce the cycles of the MLPs by a factor of 1.7 to 2.5 with respect to the Cortex-M3, from 56,067 to 24,108 cycles for S2 MLP-L. Most of the cost of an S3 decision lies in the pass over the history. With the full history of 20,000 requests, the pass costs about 265,000 processor cycles on the Cortex-M4 and 342,000 on a single-issue core, against 3,300 accelerator cycles for the eight MLP-S inferences on Class~3. The pass thus takes about 99\% of the cycles of an S3 decision on Classes~2 to~4, and the accelerator cannot shorten it. One S3 decision takes about 1.7~ms on Classes~2 and~3 and 2.0~ms on Class~4, and it costs 26~$\mu$J on Class~3, 131~$\mu$J on Class~4, and 229~$\mu$J on Class~2. On Class~1, the short history makes the pass cheaper, about 33,000 cycles, and the decision takes 1.1~ms. An index of the transitions kept in RAM would replace the pass by a lookup at the cost of memory, which is scarcest on Class~1.
+The models of every stage are small: MLP-L has 4,544 to 4,736 MAC operations, and all of its operators run on the accelerator of Class~3. The DSP instructions of the Cortex-M4 reduce the cycles of the MLPs by a factor of 1.7 to 2.5 with respect to the Cortex-M3, from 56,067 to 24,108 cycles for S2 MLP-L. Most of the cost of an S3 decision lies in the pass over the history. With the 15,543 requests that Classes~3 and~4 keep when S3 is used, the pass costs about 206,000 processor cycles with the Cortex-M4 model and 266,000 on a single-issue core, against 3,300 accelerator cycles for the eight MLP-S inferences on Class~3. The pass thus takes more than 99\% of the cycles of an S3 decision on these classes, and the accelerator cannot shorten it. One S3 decision takes about 1.3~ms on Class~3 and 1.6~ms on Class~4 and costs 20~$\mu$J and 102~$\mu$J. On Class~2, the history of 5,705 requests makes the pass shorter, 0.6~ms, but the decision still costs 96~$\mu$J. A table of successor counts kept in RAM would replace the pass by a lookup, at the cost of memory, which is scarcest on Classes~1 and~2. The upkeep of the history and the indexes takes 148 to 247 cycles per request. Together with the list operations of ARC, it costs the baseline 5~mJ over the test part on Class~3 and 34~mJ on Class~1, and 0.42~J on Class~2, almost all of it for waking the processor.
 
 \subsection{When the Accelerator Pays Off}
 
@@ -1083,10 +1085,9 @@ A least-squares fit of this model to the dense models of Table~\ref{tab:cycles} 
 
 \subsection{Memory}
 
-Table~\ref{tab:memory} shows how the RAM of each platform is divided among the reserved memory, the models of $\bpi^\star_p$, and the request history. On Class~1, the history is limited to 1,917 requests, which cover about 1~h of demand; on the other classes, it reaches the bound $N^\infty_\rmsub{h}=20{,}000$, which covers 10.4~h. Even the pipeline with MLP-L in all four stages fits on Class~1, with a history of 1,761 requests, because the weights reside in flash and the models need only 1.5~KB of RAM for their activations.
+Table~\ref{tab:memory} shows how the RAM of each platform is divided among the reserved memory, the models of $\bpi^\star_p$, and the request history with its indexes. Each history entry takes $b_\rmsub{h}=22.7$ bytes, or 33.3 bytes when the user index is needed. On Class~1, the history is limited to 676 requests, which cover about 21~min of demand; on Class~2, to 8,442 requests, or 4.4~h; on Classes~3 and~4, it reaches the bound $N^\infty_\rmsub{h}=20{,}000$, which covers 10.4~h. With S3 in the pipeline, the history shrinks to 443 requests on Class~1, 5,705 on Class~2, and 15,543 on Classes~3 and~4. Every model fits on every platform, because the weights reside in flash and the models need at most 1.5~KB of RAM for their activations; it is the history that memory limits.
 
 \begin{table}[t]
-\centering
 \caption{RAM Budget of the Energy-Neutral Pipeline (Seed 1)}
 \label{tab:memory}
 \small
@@ -1095,18 +1096,18 @@ Table~\ref{tab:memory} shows how the RAM of each platform is divided among the r
 \toprule
 Platform & $M^\rmsub{ram}_p$ & $M^\rmsub{ram}_0$ & Models & History & Span $N_\rmsub{h}/\lambda$ \\
 \midrule
-Class 1 & 20 & 4.7 & 0.3 & 15.0 (1,917) & 1.0~h \\
-Class 2 & 192 & 4.7 & 0.7 & 156.3 (20,000) & 10.4~h \\
-Class 3 & 512 & 4.7 & 0.7 & 156.3 (20,000) & 10.4~h \\
-Class 4 & 512 & 4.7 & 0.7 & 156.3 (20,000) & 10.4~h \\
-\multicolumn{6}{@{}l@{}}{\footnotesize All sizes in KB; history length $N_\rmsub{h}$ in parentheses.}\\
+Class 1 & 20 & 4.7 & 0.3 & 15.0 (676) & 0.35~h \\
+Class 2 & 192 & 4.7 & 0.4 & 186.9 (8,442) & 4.4~h \\
+Class 3 & 512 & 4.7 & 0.7 & 442.7 (20,000) & 10.4~h \\
+Class 4 & 512 & 4.7 & 0.7 & 442.7 (20,000) & 10.4~h \\
+\multicolumn{6}{@{}l@{}}{\footnotesize All sizes in KB; the history includes its indexes; $N_\rmsub{h}$ in parentheses.}\\
 \bottomrule
 \end{tabular*}
 \end{table}
 
 \subsection{Energy Decomposition}
 
-By \eqref{eq:node_energy}, the energy of the EN consists of inference, model updates, sleep, and retention. In the baseline configuration, the sleep term accounts for more than 98\% of $E_\rmsub{EN}$ on every platform: the 0.28~mA Stop current of the STM32F407 alone costs 48~J over the test part, against 2.4~J for the STM32F103. With the energy-neutral pipeline, inference accounts for 54\% of $E_\rmsub{EN}$ on Class~1 (2.8 of 5.2~J), 12\% on Class~2, 1.3\% on Class~3, and 6.7\% on Class~4. The energy that S2 adds is thus comparable to the sleep energy on Class~1 and negligible on Class~3. The hit-ratio-oriented pipeline adds 0.8~J to the node on Class~3, 3.8~J on Class~4, 20~J on Class~2, and 22~J on Class~1, where it mostly runs S2 MLP-L. The link energy, 815~J for the baseline at the nominal $e_\rmsub{b}$, exceeds the node energy of every platform by at least an order of magnitude. This is why a small hit-ratio gain of S2 can pay for a large increase in node energy, and why the backhaul bytes, not the node, set the price of prefetching at this $e_\rmsub{b}$.
+By \eqref{eq:node_energy}, the energy of the EN consists of inference, model updates, sleep, and retention. In the baseline configuration, the sleep term accounts for more than 98\% of $E_\rmsub{EN}$ on every platform: the 0.28~mA Stop current of the STM32F407 alone costs 48~J over the test part, against 2.4~J for the STM32F103. With the energy-neutral pipeline, inference accounts for 54\% of $E_\rmsub{EN}$ on Class~1 (2.8 of 5.2~J), 14\% on Class~2, 1.6\% on Class~3, and 9\% on Class~4. The energy that S2 adds is thus comparable to the sleep energy on Class~1 and negligible on Class~3. The hit-ratio-oriented pipeline adds 0.6~J to the node on Class~3, 3.1~J on Class~4, and 12.6~J on Class~2. The link energy, 815~J for the baseline at the nominal $e_\rmsub{b}$, exceeds the node energy of every platform by at least an order of magnitude. This is why a small hit-ratio gain of S2 can pay for a large increase in node energy, and why the backhaul bytes, not the node, set the price of prefetching at this $e_\rmsub{b}$.
 
 \section{Answers to the Research Questions and Design Guidelines}\label{sec:guidelines}
 
