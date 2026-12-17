@@ -18,7 +18,7 @@ function run_all(varargin)
 %  'ablation'  learned admission only, Markov prefetch (exp_ablation.m)
 %  'aggregate' collect results/res2*.mat into results/results2*.json
 %  'report'    statistics, tables and figures (calls Python: analyze2.py,
-%              fill2.py, sens_abl.py); writes the tables into the paper source
+%              fill2.py, sens_abl.py, cache_tab.py); writes the tables into the paper source
 %
 % Options (name, value):
 %  'steps'     cell array of step names (default: all but 'train')
@@ -85,7 +85,7 @@ if has('aggregate'), step('aggregate'); aggregate2('', o.seeds); aggregate2('mt'
 if has('report')
   step('report');
   sh(o, sprintf('%s analyze2.py', o.python)); sh(o, sprintf('%s analyze2.py mt', o.python));
-  sh(o, sprintf('%s fill2.py', o.python)); sh(o, sprintf('%s sens_abl.py', o.python));
+  sh(o, sprintf('%s fill2.py', o.python)); sh(o, sprintf('%s sens_abl.py', o.python)); sh(o, sprintf('%s cache_tab.py', o.python));
 end
 fprintf('\nDone in %.1f minutes.\n', toc(t00)/60);
 end

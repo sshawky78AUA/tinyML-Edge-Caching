@@ -31,7 +31,7 @@ def ci(v):
 def pm(m, h, d=1):
     if np.isnan(m):
         return '--'
-    return f"${m:+.{d}f}$" if np.isnan(h) else f"${m:+.{d}f}\\pm{h:.{d}f}$"
+    return f"${m:+.{d}f}$" if (np.isnan(h) or h < 0.5*10**-d) else f"${m:+.{d}f}\\pm{h:.{d}f}$"
 
 
 def seeds(D, c):
@@ -73,7 +73,7 @@ for i, c in enumerate(CL):
     cmb = [s['comb_res'] for s in ss if 'dCcpu' in s['comb_res']]
     summary[c] = []
     first = True
-    for lab, rng, ec, n_, w in scen(c, en):
+    for lab, rng, ec, n_, w in [scen(c, en)[q] for q in (0, 1, 4)]:   # nominal, lower bound, combined worst case
         g2 = [-(dE(x, ec, n_, w) + EB*x['dB']) for x in sel]
         gs = [-(dE(x, ec, n_, w) + EB*x['dB']) for x in cmb]
         eb = [dE(x, ec, n_, w)/(-x['dB']) for x in sel if x['dB'] < 0]
@@ -110,13 +110,9 @@ cols = [(A, c) for c in CL] + ([(AM, 'C1'), (AM, 'C3')] if AM else [])
 T = [abl(D, c) for D, c in cols]
 rows = []
 for k, lab in AB:
-    cells = []
-    for t in T:
-        if t is None or np.isnan(t[k][0][0]):
-            cells.append('--')
-        else:
-            cells.append(f"{pm(*t[k][0], d=2)} / {pm(*t[k][1], d=1)}")
-    rows.append(f"{lab} & " + ' & '.join(cells) + ' \\\\')
+    for q, unit, d in ((0, '$\\Delta H$', 2), (1, '$G$', 1)):
+        cells = ['--' if t is None or np.isnan(t[k][q][0]) else pm(*t[k][q], d=d) for t in T]
+        rows.append(f"{lab if q == 0 else ''} & {unit} & " + ' & '.join(cells) + ' \\\\')
 abltab = '\n'.join(rows)
 summary['ablation'] = {f"{'mt_' if j >= 4 else ''}{cols[j][1]}": T[j] for j in range(len(cols))}
 

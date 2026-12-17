@@ -71,7 +71,7 @@ run_all('steps', {'aggregate', 'report'})        % tables and figures only
 | `sweeps` | rate sweep, zero-latency check, cache-size sweep | `exp_rate2.m`, `exp_ratezl.m`, `exp_cache2.m` | 2 to 3 h |
 | `ablation` | admission-only S2, Markov prefetch behind ARC and behind S2 | `exp_ablation.m` | 1 to 2 h per class |
 | `aggregate` | collects `results/res2*.mat` into `results/results2*.json` | `aggregate2.m` | seconds |
-| `report` | statistics, the tables written into the paper source, Figs. 2 to 4, the energy sensitivity and ablation tables | `analyze2.py`, `fill2.py`, `sens_abl.py` | seconds |
+| `report` | statistics, the tables written into the paper source, Figs. 2 to 4, the energy sensitivity and ablation tables | `analyze2.py`, `fill2.py`, `sens_abl.py`, `cache_tab.py` | seconds |
 
 The results of the paper are included in `sim/results/`, so `run_all('steps', {'aggregate', 'report'})` rebuilds the tables and figures at once. New runs overwrite these files; use `git diff` or `git checkout` to compare or restore them.
 
@@ -85,6 +85,19 @@ Two differences are expected elsewhere:
 
 - **MATLAB** uses a different random number generator for `rand('state', ...)`. The included traces, models and results are the same in both programs, but a synthetic trace rebuilt in MATLAB has the same statistics with different individual requests, and simulations give close but not identical numbers.
 - **Training** with TensorFlow is not bit-reproducible across machines and versions. The included weights (`models/weights/`, `models/mt/weights/`) reproduce the paper; retrained models reach similar validation scores with different weights.
+
+## Version 2 (December 2026)
+
+Changes in response to a review of version 1:
+
+- **Node data structures are charged.** The history is a ring of 12-byte entries with links to the previous request of the same item and of the same user, plus hash indexes for items and, when S3 or S4 is used, for users (8-byte slots at load factor 0.75) and a 256-byte successor buffer (`nh_for.m`, `params_default.m`). Every request runs an upkeep job (history and index update), and every scored item pays for reading its features. These costs come from C kernels in `fw/kern.c` (tests 18 to 24), costed by `fw/cycles.py`.
+- **Constant-time baselines.** LRU, LFU and ARC are costed as hash-plus-linked-list implementations (one operation per miss, one list update per hit) instead of a scan over the cached items.
+- **Links scaled in the rate sweep.** `exp_rate2.m`, `exp_ratezl.m` and `run_demo('rate', ...)` scale both link rates with the request rate.
+- **Ablations** (`exp_ablation.m`): the selected S2 model as an admission filter only, a Markov prefetch rule behind ARC and behind S2, and the S3 model behind S2.
+- **Energy sensitivity** (`sens_abl.py`): the runs record extra CPU cycles, accelerator cycles and wake-ups, so the gains under other energy profiles follow without rerunning.
+- The successor counts of S3 are kept in a simulator-side table that gives the same counts as the history pass that the node is charged for.
+
+Version 1 is tagged `v1` in this repository.
 
 ## Folders
 

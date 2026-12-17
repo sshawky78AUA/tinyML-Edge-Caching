@@ -15,3 +15,4 @@ models/tflite/
 models/mt/tflite/
 *.asv
 octave-workspace
+sim/logs/
