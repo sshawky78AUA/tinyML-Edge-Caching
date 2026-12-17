@@ -29,7 +29,10 @@ P.ea = 0.1e-6; P.eb = 1.0e-6;   % J per byte
 % ---- cache ----
 P.Cfrac = 0.01;        % capacity as fraction of unique test bytes
 P.bx = 8;              % index bytes per cached item
-P.br = 8;              % bytes per stored request in the history
+P.br = 12;             % bytes per history entry: time 4, item 2, user 2, links to the previous request of the item and of the user 2+2
+P.bi = 8;              % bytes per slot of the item and user indexes (key, latest position, count)
+P.lf = 0.75;           % load factor of the indexes
+P.Msucc = 256;         % successor-count buffer of S3/S4 (64 candidates x 4 bytes)
 P.Nh_inf = 20000;      % longest history used in the study
 
 % ---- stages ----

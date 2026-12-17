@@ -86,6 +86,7 @@ if g ~= 1          % compress time by g as in exp_rate2.m; the models keep seein
   Tva = t1 + (tr0.Tva - t1)/g; Tend = t1 + (tr0.Tend - t1)/g;
   P.T1 = P.T1/g; P.T4 = P.T4/g; P.W1 = P.W1/g; P.W2 = P.W2/g; P.W4 = P.W4/g;
   P.tscale = g; P.tref = t1;
+  tr.da_f = P.da + tr.s/(g*P.Ra); tr.db_f = P.db + tr.s/(g*P.Rb);   % links scaled with the load
 end
 seg = [Tva - 4*3600/g, Tva, Tend];   % 4-h warm-up, then the test part
 

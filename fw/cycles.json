@@ -134,5 +134,61 @@
  "m4_s3_cpu_part": [
   8754,
   6679
+ ],
+ "m3_idx_update": [
+  188,
+  99
+ ],
+ "m3_idx_update_u": [
+  259,
+  141
+ ],
+ "m3_feat_item": [
+  167,
+  108
+ ],
+ "m3_arc_miss_ghost": [
+  404,
+  233
+ ],
+ "m3_arc_miss_new": [
+  404,
+  225
+ ],
+ "m3_lru_touch": [
+  95,
+  56
+ ],
+ "m3_lru_miss": [
+  252,
+  139
+ ],
+ "m4_idx_update": [
+  156,
+  101
+ ],
+ "m4_idx_update_u": [
+  205,
+  139
+ ],
+ "m4_feat_item": [
+  130,
+  98
+ ],
+ "m4_arc_miss_ghost": [
+  357,
+  233
+ ],
+ "m4_arc_miss_new": [
+  349,
+  225
+ ],
+ "m4_lru_touch": [
+  84,
+  56
+ ],
+ "m4_lru_miss": [
+  212,
+  139
  ]
 }

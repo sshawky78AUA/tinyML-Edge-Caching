@@ -6,6 +6,8 @@ function R = run_sim(tr, P, cfg, pf, WM, seg, Nh, opt)
 %  seg      : [t0 te t1]  simulate from t0, measure on [te, t1)
 %  Nh       : history length;   opt.zerolat: decisions take no time
 %  C (bytes) is passed in cfg.C.
+%  cfg.s2mode: 'full' (default; the S2 model admits and evicts) or 'adm'
+%             (the model only admits; b_2 evicts)
 % Returns metrics on the measurement window (paper eqs. (19)-(26)).
 if nargin < 8, opt = struct(); end
 zl = isfield(opt, 'zerolat') && opt.zerolat;
@@ -13,6 +15,9 @@ rand('state', 11);
 F = tr.F; C = cfg.C; imp = cfg.impl; base2 = cfg.s2base;
 t0 = seg(1); te = seg(2); t1 = seg(3);
 learned = ~strcmp(imp, 'b');
+admOnly = learned(2) && isfield(cfg, 's2mode') && strcmp(cfg.s2mode, 'adm');
+useU = learned(3) || strcmp(imp{3}, 'mk') || learned(4);   % user index needed by S3/S4
+if useU, cycReq = pf.cost.idxu; else, cycReq = pf.cost.idx; end
 
 % ---------- state ----------
 L = zeros(F,1);          % 0 absent; 1 cached (T1 for ARC); 2 cached T2; 3 ghost B1; 4 ghost B2
@@ -32,7 +37,7 @@ evT = []; evTy = []; evA = {};                % pending events
 nxt1 = ceil(t0/P.T1)*P.T1; nxt4 = ceil(t0/P.T4)*P.T4;
 
 % ---------- accumulators ----------
-nd = zeros(1,4); drop = zeros(1,4); Einf = 0; busy = 0; Spf = 0; Npf = 0;
+nd = zeros(1,5); drop = zeros(1,5); Einf = 0; Ccpu = 0; Cnpu = 0; Nwk = 0; busy = 0; Spf = 0; Npf = 0;
 hit = []; sz = []; tk = [];
 
 ks = find(tr.t >= t0 & tr.t < t1)';
@@ -62,6 +67,9 @@ for k = [ks, 0]
   f = tr.f(k); t = tnow; meas = t >= te;
   h = (L(f) == 1 || L(f) == 2);
   if meas, hit(end+1) = h; sz(end+1) = tr.s(f); tk(end+1) = t; end %#ok<AGROW>
+  % request upkeep on the processor (job 5): history ring, item index and,
+  % for a baseline S2, the constant-time list touch on a hit
+  release(5, t, cycReq + (h && (~learned(2) || admOnly))*pf.cost.touch, inf);
   lastIdx(f) = k; cntH(f) = cntH(f) + 1;
   if useT
     j = tr.prevU(k); if j >= k - Nh + 1, T(tr.f(j), f) = T(tr.f(j), f) + 1; end
@@ -79,7 +87,7 @@ for k = [ks, 0]
     [ok, c] = release(2, t, s2cycles(), tr.db_f(f));
     if learned(2) && ok
       p = model_eval(WM.(imp{2}), feat_s2(tr, P, f, lastIdx, kmin, t, cntH));
-      if p >= P.theta2, push(2, t + tr.db_f(f), [f 1 tgt]); inflight(f) = true; end
+      if p >= P.theta2, push(2, t + tr.db_f(f), [f ~admOnly tgt]); inflight(f) = true; end
     else
       push(2, t + tr.db_f(f), [f 0 tgt]); inflight(f) = true;
     end
@@ -104,6 +112,7 @@ R.Esys = R.EEN + R.Elink;
 R.nd = nd; R.drop = drop; R.K = Kte; R.lambda = Kte/Tte;
 nw = ceil(Tte/P.Tw); w = min(nw, floor((tk - te)/P.Tw) + 1);
 R.Hl = accumarray(w, hit, [nw 1]) ./ max(1, accumarray(w, 1, [nw 1]));
+R.Ccpu = Ccpu; R.Cnpu = Cnpu; R.Nwk = Nwk;   % for energy sensitivity (energy does not affect timing)
 R.rho = busy/Tte; R.bytesB = sum((1-hit).*sz) + Spf; R.bytesA = sum(sz);
 
 % =================== nested helpers ===================
@@ -117,7 +126,10 @@ R.rho = busy/Tte; R.bytesB = sum((1-hit).*sz) + Spf; R.bytesA = sum(sz);
     ok = (c - q) <= dl;
     if ok
       cfree = c; nd(j) = nd(j) + (q >= te); busy = busy + (q >= te)*tau;
-      if q >= te && ~zl, Einf = Einf + pf.ecpu*cyc(1) + pf.enpu*cyc(2) + wake*pf.Ewk; end
+      if q >= te && ~zl
+        Einf = Einf + pf.ecpu*cyc(1) + pf.enpu*cyc(2) + wake*pf.Ewk;
+        Ccpu = Ccpu + cyc(1); Cnpu = Cnpu + cyc(2); Nwk = Nwk + wake;
+      end
     else
       drop(j) = drop(j) + (q >= te); c = q;
     end
@@ -132,7 +144,7 @@ R.rho = busy/Tte; R.bytesB = sum((1-hit).*sz) + Spf; R.bytesA = sum(sz);
     cyc = pf.cost.scan*Nh/1000;
     if isempty(cand), sel = []; return; end
     if ~strcmp(imp{3}, 'b') && ~strcmp(imp{3}, 'mk')
-      p3 = model_eval(WM.(imp{3}), X3); cyc = cyc + cost_of(imp{3}, numel(cand));
+      p3 = model_eval(WM.(imp{3}), X3); cyc = cyc + cost_of(imp{3}, numel(cand)) + cost_of('feat', numel(cand));
       [ps, o] = sort(p3, 'descend'); o = o(ps >= P.theta3); sel = cand(o(1:min(P.L, numel(o))));
     elseif strcmp(imp{3}, 'mk')
       sel = cand(cnt3 >= 2); sel = sel(1:min(P.L, numel(sel)));
@@ -146,8 +158,9 @@ R.rho = busy/Tte; R.bytesB = sum((1-hit).*sz) + Spf; R.bytesA = sum(sz);
   end
 
   function cyc = s2cycles()
-    if learned(2), cyc = cost_of(imp{2}, 1 + P.ne);
-    else, cyc = cost_of(base2, max(1, sum(L == 1 | L == 2))); end
+    if admOnly, cyc = cost_of(imp{2}, 1) + cost_of('feat', 1) + cost_of(base2, 1);
+    elseif learned(2), cyc = cost_of(imp{2}, 1 + P.ne) + cost_of('feat', 1 + P.ne);
+    else, cyc = cost_of(base2, 1); end
   end
 
   function push(ty, tt, a)
@@ -158,7 +171,7 @@ R.rho = busy/Tte; R.bytesB = sum((1-hit).*sz) + Spf; R.bytesA = sum(sz);
     [items, X, ew] = feat_s1(tr, P, kmin, kcur, tq);
     if isempty(items), return; end
     if learned(1)
-      [ok, c] = release(1, tq, cost_of(imp{1}, numel(items)), P.T1);
+      [ok, c] = release(1, tq, cost_of(imp{1}, numel(items)) + cost_of('feat', numel(items)), P.T1);
       if ok, sc = model_eval(WM.(imp{1}), X); tq2 = c;
       else, sc = ew; tq2 = tq; end
     else
@@ -177,7 +190,7 @@ R.rho = busy/Tte; R.bytesB = sum((1-hit).*sz) + Spf; R.bytesA = sum(sz);
     [users, X] = feat_s4(P, ms, tq);
     if isempty(users), return; end
     p = model_eval(WM.(imp{4}), X); us = users(p >= P.theta4);
-    idx = kmin:kcur; cand = []; cyc = cost_of(imp{4}, numel(users));
+    idx = kmin:kcur; cand = []; cyc = cost_of(imp{4}, numel(users)) + cost_of('feat', numel(users));
     for u = us(:)'
       ku = idx(tr.u(idx) == u);
       if isempty(ku), continue; end
@@ -196,7 +209,7 @@ R.rho = busy/Tte; R.bytesB = sum((1-hit).*sz) + Spf; R.bytesA = sum(sz);
       if learned(2) && ok
         p = model_eval(WM.(imp{2}), feat_s2(tr, P, f2, lastIdx, kmin, tq, cntH));
         if p < P.theta2, continue; end
-        mode = 1;
+        mode = ~admOnly;
       else
         mode = 0;
       end
@@ -237,7 +250,7 @@ R.rho = busy/Tte; R.bytesB = sum((1-hit).*sz) + Spf; R.bytesA = sum(sz);
   end
 
   function evict(f2, ~)
-    if strcmp(base2, 'arc') && ~learned(2)
+    if strcmp(base2, 'arc') && (~learned(2) || admOnly)
       setL(f2, 2 + L(f2));        % T1 -> B1 (3), T2 -> B2 (4)
     else
       setL(f2, 0);

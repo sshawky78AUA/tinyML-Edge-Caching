@@ -1,0 +1,16 @@
+exp_rate2(1, [1/16 1/4 1 4 16 64 256], 1)|rate_C1
+exp_rate2(2, [1/16 1/4 1 4 16 64 256], 1)|rate_C2
+exp_rate2(3, [1/16 1/4 1 4 16 64 256], 1)|rate_C3
+exp_rate2(4, [1/16 1/4 1 4 16 64 256], 1)|rate_C4
+exp_ablation(1, 1:5)|abl_C1
+exp_ablation(2, 1:5)|abl_C2
+exp_ablation(3, 1:5)|abl_C3
+exp_ablation(4, 1:5)|abl_C4
+exp_ablation(1, 1:3, 'mt')|ablmt_C1
+exp_ablation(3, 1:3, 'mt')|ablmt_C3
+exp_ratezl(2, 256, 1)|ratezl_C2
+exp_ratezl(3, 256, 1)|ratezl_C3
+exp_ratezl(4, 256, 1)|ratezl_C4
+exp_cache2(1, 1:5, [0.005 0.01 0.02 0.05])|cache_C1
+exp_cache2(2, 1:5, [0.005 0.01 0.02 0.05])|cache_C2
+exp_cache2(3, 1:5, [0.005 0.01 0.02 0.05])|cache_C3

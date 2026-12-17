@@ -19,7 +19,9 @@ CORES = {
 }
 TESTS = {1:'s1_lin',2:'s1_mlp_s',3:'s1_mlp_l',4:'s2_lin',5:'s2_mlp_s',6:'s2_mlp_l',
          7:'s3_lin',8:'s3_mlp_s',9:'s3_mlp_l',10:'s4_lin',11:'s4_mlp_s',12:'s4_mlp_l',
-         13:'ewma_item',14:'lru_scan1000',15:'lfu_scan1000',16:'empty',17:'s3_cpu_part'}
+         13:'ewma_item',14:'lru_scan1000',15:'lfu_scan1000',16:'empty',17:'s3_cpu_part',
+         18:'idx_update',19:'idx_update_u',20:'feat_item',21:'arc_miss_ghost',22:'arc_miss_new',
+         23:'lru_touch',24:'lru_miss'}
 
 def disasm(elf):
     out = subprocess.run(['arm-none-eabi-objdump','-d',elf],capture_output=True,text=True).stdout

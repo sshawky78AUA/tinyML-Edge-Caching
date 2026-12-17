@@ -69,8 +69,9 @@ run_all('steps', {'aggregate', 'report'})        % tables and figures only
 | `benchmark` | benchmark protocol on the synthetic trace, Classes 1 to 4, seeds 1 to 5 | `exp_platform2.m` | 15 to 30 min per class and seed |
 | `mt` | benchmark on MovieTweetings, Classes 1 and 3, seeds 1 to 3 | `exp_platform2(ip, seeds, 'mt')` | 15 to 30 min per class and seed |
 | `sweeps` | rate sweep, zero-latency check, cache-size sweep | `exp_rate2.m`, `exp_ratezl.m`, `exp_cache2.m` | 2 to 3 h |
+| `ablation` | admission-only S2, Markov prefetch behind ARC and behind S2 | `exp_ablation.m` | 1 to 2 h per class |
 | `aggregate` | collects `results/res2*.mat` into `results/results2*.json` | `aggregate2.m` | seconds |
-| `report` | statistics, the tables written into the paper source, Figs. 2 to 4 | `analyze2.py`, `fill2.py` | seconds |
+| `report` | statistics, the tables written into the paper source, Figs. 2 to 4, the energy sensitivity and ablation tables | `analyze2.py`, `fill2.py`, `sens_abl.py` | seconds |
 
 The results of the paper are included in `sim/results/`, so `run_all('steps', {'aggregate', 'report'})` rebuilds the tables and figures at once. New runs overwrite these files; use `git diff` or `git checkout` to compare or restore them.
 
@@ -94,7 +95,8 @@ Two differences are expected elsewhere:
   - `run_demo.m`: one simulation with your parameters; `run_all.m`: the whole study.
   - `results/`: the results of the paper.
 - `models/`: `train.py` (training and int8 quantization), `equivalence2.py` (int8 against float check), `select_theta3.py`, the trained weights and per-seed summaries, and the Vela estimates for the Ethos-U55. The MovieTweetings models are in `models/mt/`.
-- `fw/`: the int8 kernels (`kern.c`) and the QEMU-based cycle model (`cycles.py`, `cycles.json`) for the Cortex-M3 and Cortex-M4.
+- `fw/`: the int8 kernels and the node data structures (`kern.c`: history ring with per-item and per-user links, hash indexes, constant-time ARC and LRU lists) and the QEMU-based cycle model (`cycles.py`, `cycles.json`) for the Cortex-M3 and Cortex-M4. These kernels can also be built for a board to measure cycles and energy.
+- `sim/runjobs.sh`: runs a list of Octave jobs two at a time (used for the paper runs; see `jobs1.txt`, `jobs2.txt`).
 - `data/`: the two traces of the paper and the MovieTweetings 2017 window (`mt2017.csv`: time scaled by 158.4, user, item).
 - `paper/`: the LaTeX source, the figures and `IEEEtran.cls`.
 

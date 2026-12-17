@@ -13,6 +13,7 @@ cfgs = {base, s2m, s2b, O.combH}; labels = {'base', 's2_mlp_s', 's2_best', 'comb
 out = struct('gamma', gammas, 'labels', {labels}, 'cfgs', {cfgs}, 'runs', {{}});
 for g = gammas
   tr = tr0; tr.t = tr0.t(1) + (tr0.t - tr0.t(1))/g; tr.mobT = tr0.t(1) + (tr0.mobT - tr0.t(1))/g;
+  tr.da_f = P.da + tr.s/(g*P.Ra); tr.db_f = P.db + tr.s/(g*P.Rb);   % link rates scaled with the load
   Tva = tr0.t(1) + (tr0.Tva - tr0.t(1))/g; Tend = tr0.t(1) + (tr0.Tend - tr0.t(1))/g;
   seg = [Tva - 4*3600/g, Tva, Tend]; P2 = P; P2.T1 = P.T1/g; P2.T4 = P.T4/g; P2.W1 = P.W1/g; P2.W2 = P.W2/g; P2.W4 = P.W4/g;
   P2.tscale = g; P2.tref = tr0.t(1);       % models see time in trace units

@@ -78,9 +78,17 @@ for a = 1:numel(names)
   cost.(names{a}) = [cyc.([core '_' names{a}]) - e, 0];
 end
 cost.ewma = [cyc.([core '_ewma_item']) - e, 0];                 % per tracked item
-cost.lru = [(cyc.([core '_lru_scan1000']) - e)/1000, 0];       % per cached item
-cost.lfu = [(cyc.([core '_lfu_scan1000']) - e)/1000, 0];
-cost.arc = cost.lru;
+% baselines of S2 as constant-time implementations (hash directory and
+% doubly linked lists, fw/kern.c): one operation per miss, one touch per hit;
+% LFU with frequency-bucket lists costs about as much as LRU
+cost.lru = [cyc.([core '_lru_miss']) - e, 0];
+cost.lfu = cost.lru;
+cost.arc = [cyc.([core '_arc_miss_new']) - e, 0];
+cost.touch = [cyc.([core '_lru_touch']) - e, 0];                 % per hit, baseline S2
+% node data structures (Section III-E), per request and per scored item
+cost.idx = [cyc.([core '_idx_update']) - e, 0];                  % history ring + item index
+cost.idxu = [cyc.([core '_idx_update_u']) - e, 0];               % ... + user index (S3/S4)
+cost.feat = [cyc.([core '_feat_item']) - e, 0];                  % features of one item
 cost.scan = [cyc.([core '_lfu_scan1000']) - e, 0];               % per 1000 history entries (S3 candidates)
 % S3 scores each candidate with a dense model of 6 inputs, the same
 % architecture as the S2 model of the same size

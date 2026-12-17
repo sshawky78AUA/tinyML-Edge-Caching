@@ -38,16 +38,20 @@
 \newcommand{\rmsub}[1]{\mathrm{#1}}
 \newcommand{\tbd}[1]{\textcolor{red}{[TBD\if\relax\detokenize{#1}\relax\else: #1\fi]}}
 
+% Set \submissiontrue for the submitted file; the shared preprint carries a neutral header
+\newif\ifsubmission \submissionfalse
+\ifsubmission\def\runninghead{IEEE Internet of Things Journal}\else\def\runninghead{Preprint, not peer reviewed}\fi
+
 \begin{document}
 
 \title{TinyML for Edge Caching: How the Hardware Platform Shapes the Gain}
 
 \author{Sameh~Hosny and John~Tadrous%
-\thanks{S. Hosny is with the Electrical and Computer Engineering Department, American University of Armenia, Yerevan, Armenia (e-mail: sameh.hosny@aua.am; ORCID: 0000-0002-1672-7250).}%
+\thanks{S. Hosny is with the Akian College of Science and Engineering, American University of Armenia, Yerevan, Armenia (e-mail: sameh.hosny@aua.am; ORCID: 0000-0002-1672-7250).}%
 \thanks{J. Tadrous is with the Electrical and Computer Engineering Department, Gonzaga University, Spokane, WA 99258, USA (e-mail: tadrous@gonzaga.edu).}%
 \thanks{(Corresponding author: Sameh Hosny.)}}
 
-\markboth{IEEE Internet of Things Journal}%
+\markboth{\runninghead}%
 {Hosny and Tadrous: TinyML for Edge Caching: How the Hardware Platform Shapes the Gain}
 
 \maketitle
@@ -72,9 +76,9 @@ Learned caching methods are usually designed and evaluated under the assumption 
 
 TinyML makes it possible to place caching models on such nodes, yet the existing literature does not show how much of the caching gain survives these costs. The standard tinyML benchmark evaluates isolated inference tasks, namely keyword spotting, visual wake words, image classification, and anomaly detection, in terms of accuracy, latency, and energy \cite{banbury2021}. It does not measure the effect of an on-device model on the performance of a networked system. Studies on learning-based caching, in turn, report hit ratios and backhaul savings but do not model the platform on which the model is executed. A system designer therefore cannot tell which caching decisions benefit from tinyML, which hardware platform is adequate for each decision, and under which conditions on-device inference costs more energy than it saves. To the best of our knowledge, these questions have not been answered in a systematic and reproducible way.
 
-In this paper, we address this gap with a benchmark and analysis study of tinyML in edge caching. We model the caching decisions of an edge cache node as a pipeline of four stages: popularity prediction, admission and eviction, next-request prediction, and next-cell prediction. Each stage can be implemented by a conventional non-learned method or by a tinyML model. The hardware platform of the node is described by a set of parameters, its \emph{platform profile}, which captures the speed, memory, and energy consumption of the platform. The platform profiles are obtained from datasheets, published measurements, compiler estimates, and instruction-level cycle models, so that every hardware result can be reproduced without access to the boards. We evaluate the benchmark on a synthetic trace with controlled popularity drift, user mobility, and request successions, and on a trace built from the MovieTweetings dataset of movie ratings posted on Twitter \cite{dooms2013}. We first measure the gain of each stage over its non-learned baseline on each platform, then select the best model and platform for each stage, and finally evaluate the combined pipeline end to end.
+In this paper, we address this gap with a benchmark and analysis study of tinyML in edge caching. We model the caching decisions of an edge cache node as a pipeline of four stages: popularity prediction, admission and eviction, next-request prediction, and next-cell prediction. Each stage can be implemented by a conventional non-learned method or by a tinyML model. The hardware platform of the node is described by a set of parameters, its \emph{platform profile}, which captures the speed, memory, and energy consumption of the platform. The platform profiles are obtained from datasheets, published measurements, compiler estimates, and instruction-level cycle models, so that every hardware result can be reproduced without access to the boards. The hardware results are therefore model-based; we state the source of every profile entry, and we test how the conclusions change when the least certain entries vary. We evaluate the benchmark on a synthetic trace with controlled popularity drift, user mobility, and request successions, and on a trace built from the MovieTweetings dataset of movie ratings posted on Twitter \cite{dooms2013}. We first measure the gain of each stage over its non-learned baseline on each platform, then select the best model and platform for each stage, and finally evaluate the combined pipeline end to end.
 
-The study answers the three questions raised above. Only admission and eviction benefits from tinyML on its own; next-request prefetching benefits only behind a learned admission stage and only where the demand has regular successions, and popularity and next-cell prediction do not benefit. A platform with a neural accelerator, here a Cortex-M55 with an Ethos-U55, is the most adequate for every stage that benefits: it matches the hit ratio of the other platforms at the lowest node energy, whereas the smallest platform can host only the smaller admission model. On-device inference costs more energy than it saves when the backhaul is cheaper than the break-even energy per byte of Proposition~\ref{prop:breakeven}, which ranges from 4~nJ on the accelerated platform to 0.7~$\mu$J on the Cortex-M4, and it always does so for prefetching, which buys hit ratio and delay with backhaul bytes.
+The study answers the three questions raised above. Only admission and eviction benefits from tinyML on its own; next-request prefetching benefits only behind a learned admission stage and only where the demand has regular successions, and popularity and next-cell prediction do not benefit. A platform with a neural accelerator, here a Cortex-M55 with an Ethos-U55, is the most adequate for every stage that benefits: it matches the hit ratio of the other platforms at the lowest node energy, whereas on the smallest platform the larger admission model costs more energy than it saves and memory shortens the history. On-device inference costs more energy than it saves when the backhaul is cheaper than the break-even energy per byte of Proposition~\ref{prop:breakeven}, which ranges from 4~nJ on the accelerated platform to 0.7~$\mu$J on the Cortex-M4, and it always does so for prefetching, which buys hit ratio and delay with backhaul bytes.
 
 The main contributions of this paper are as follows.
 \begin{itemize}
@@ -224,7 +228,7 @@ Under Assumption~\ref{as:storage}, the models and the request history compete fo
 The access link and the backhaul are not congested: the delivery delay of a request does not depend on the other requests in progress.
 \end{assumption}
 
-Under Assumption~\ref{as:links}, each transfer obtains the full rate of its link, regardless of the load, and overlapping transfers proceed in parallel. We further assume that the EN forwards a fetched item to the user after receiving it completely. The resulting delivery delay of a request is given in \eqref{eq:request_delay}. Congestion would add a source of variation that is unrelated to the platform, which is the subject of this paper.
+Under Assumption~\ref{as:links}, each transfer obtains the full rate of its link, regardless of the load, and overlapping transfers proceed in parallel. We further assume that the EN forwards a fetched item to the user after receiving it completely. The resulting delivery delay of a request is given in \eqref{eq:request_delay}. Congestion would add a source of variation that is unrelated to the platform, which is the subject of this paper. The assumption holds closely at the nominal request rate of our experiments: on the synthetic trace, the backhaul carries about 0.1~Mb/s on average, 5\% of its rate, and even if every request missed, the demand in the busiest 1\% of 1~s windows would stay below 1.4~Mb/s. In the rate sweep of Section~\ref{sec:rq4}, we scale both link rates with the request rate, so that the links carry the same relative load at every rate.
 
 \subsection{Request Process}\label{sec:requests}
 
@@ -247,7 +251,7 @@ At time $t$, the EN knows only the requests that have already arrived, and it st
 \Hist(t)=(r_k)_{k\in\Kset(t),\ k>|\Kset(t)|-N_\rmsub{h}},
 \label{eq:history}
 \end{equation}
-which the EN keeps in a first-in, first-out buffer: when a request arrives, it enters the history, and the oldest request leaves once the history holds $N_\rmsub{h}$ requests. Each stored request occupies $b_\rmsub{r}$ bytes, so the history occupies $N_\rmsub{h}b_\rmsub{r}$ bytes of the on-chip memory of the EN. The length $N_\rmsub{h}$ is therefore limited by the memory of the platform, as specified in Section~\ref{sec:platform}. Since the history contains only requests with $t_k<t$, no stage uses information about future requests.
+which the EN keeps in a first-in, first-out buffer: when a request arrives, it enters the history, and the oldest request leaves once the history holds $N_\rmsub{h}$ requests. Each stored request occupies $b_\rmsub{r}$ bytes of the on-chip memory of the EN, and the indexes through which the stages read the history add to this memory, as specified in Section~\ref{sec:platform}. The length $N_\rmsub{h}$ is therefore limited by the memory of the platform, as specified in Section~\ref{sec:platform}. Since the history contains only requests with $t_k<t$, no stage uses information about future requests.
 
 Each trace serves three purposes: to train the models, to select the best model for each stage, and to measure the final performance. To keep these purposes separate, the trace is divided in time into three consecutive parts. Given two instants $t_1<T_\rmsub{tr}<T_\rmsub{va}<t_K$, the index sets of the three parts are
 \begin{equation}
@@ -342,8 +346,15 @@ Every entry of $\Theta_p$ is taken from the datasheet of the platform or from pu
 
 Compiling model $m$ for platform $p$ yields its flash and RAM footprints, $\mu^\rmsub{fl}_{m,p}$ and $\mu^\rmsub{ram}_{m,p}$, and executing it in the simulator or emulator of $p$ yields, per inference, the number of processor cycles $N^\rmsub{cpu}_{m,p}$, the number of accelerator cycles $N^\rmsub{npu}_{m,p}$, and the number of off-chip memory accesses $A_{m,p}$. If the platform has no accelerator, or the model does not use it, $N^\rmsub{npu}_{m,p}=0$. Let $\Omega_m$ be the set of operators used by $m$, and let $M^\rmsub{fl}_0$ and $M^\rmsub{ram}_0$ be the memory reserved for the firmware and the cache index.
 
+The node keeps the history in three data structures, and their memory is charged in Definition~\ref{def:feasible}. Each history entry holds the time, the item, and the user of a request, together with links to the previous request of the same item and of the same user, which takes $b_\rmsub{r}=12$ bytes. An item index with slots of $b_\rmsub{i}=8$ bytes, kept at a load factor of $\ell=0.75$, gives the latest position and the count of every item in the history, which the features of S1 and S2 need. When S3 or S4 counts successors, a user index of the same kind gives the latest request of each user, and S3 counts the successors of an item in one pass over the history, following the links between the requests of each user, in a buffer of $M^\rmsub{succ}=256$ bytes. One history entry therefore takes
+\begin{equation}
+b_\rmsub{h}(\bpi)=b_\rmsub{r}+(1+u_{\bpi})\,\frac{b_\rmsub{i}}{\ell}
+\label{eq:entry}
+\end{equation}
+bytes, where $u_{\bpi}=1$ if S3 or S4 counts successors in $\bpi$ and $u_{\bpi}=0$ otherwise. Updating the history and the indexes on every request, and reading the features of every scored item, also take processor cycles, which are charged in Section~\ref{sec:timing}.
+
 \begin{definition}\label{def:feasible}
-Model $m$ is \emph{feasible} on platform $p$, written $\psi_{m,p}=1$, if $\Omega_m\subseteq\mathcal{O}_p$, $\mu^\rmsub{fl}_{m,p}\le M^\rmsub{fl}_p-M^\rmsub{fl}_0$, and $\mu^\rmsub{ram}_{m,p}\le M^\rmsub{ram}_p-M^\rmsub{ram}_0$. A configuration $\bpi$ with history length $N_\rmsub{h}$ is feasible on $p$ if every model in it satisfies the operator condition, $\sum_{j\in\J}\mu^\rmsub{fl}_{m_j,p}\le M^\rmsub{fl}_p-M^\rmsub{fl}_0$, and $N_\rmsub{h}b_\rmsub{r}+\sum_{j\in\J}\mu^\rmsub{ram}_{m_j,p}\le M^\rmsub{ram}_p-M^\rmsub{ram}_0$.
+Model $m$ is \emph{feasible} on platform $p$, written $\psi_{m,p}=1$, if $\Omega_m\subseteq\mathcal{O}_p$, $\mu^\rmsub{fl}_{m,p}\le M^\rmsub{fl}_p-M^\rmsub{fl}_0$, and $\mu^\rmsub{ram}_{m,p}\le M^\rmsub{ram}_p-M^\rmsub{ram}_0$. A configuration $\bpi$ with history length $N_\rmsub{h}$ is feasible on $p$ if every model in it satisfies the operator condition, $\sum_{j\in\J}\mu^\rmsub{fl}_{m_j,p}\le M^\rmsub{fl}_p-M^\rmsub{fl}_0$, and $N_\rmsub{h}b_\rmsub{h}(\bpi)+u_{\bpi}M^\rmsub{succ}+\sum_{j\in\J}\mu^\rmsub{ram}_{m_j,p}\le M^\rmsub{ram}_p-M^\rmsub{ram}_0$.
 \end{definition}
 
 The history and the models share the RAM of the platform. For a given configuration, we set $N_\rmsub{h}$ to the largest value that satisfies Definition~\ref{def:feasible}. A platform with more RAM can therefore keep a longer history, while a large model on a small platform leaves room only for a short one. Since $N_\rmsub{h}$ requests may cover a few seconds of a busy trace or several hours of a quiet one, we also report the time span $N_\rmsub{h}/\lambda$ of the history.
@@ -367,7 +378,7 @@ which conservatively assumes that the whole RAM footprint of $m$ is retained. A 
 E^\rmsub{upd}_{m,p}=\bigl(e^\rmsub{rx}_p+e^\rmsub{fw}_p\bigr)\,\mu^\rmsub{fl}_{m,p}.
 \label{eq:update}
 \end{equation}
-The baselines $b_j$ are executed on the same platform and are costed by \eqref{eq:latency} and \eqref{eq:energy} as well, with the cycles of their per-item operations in place of an inference, so that every comparison is made on equal hardware.
+The baselines $b_j$ are executed on the same platform and are costed by \eqref{eq:latency} and \eqref{eq:energy} as well, so that every comparison is made on equal hardware. The baseline of S1 is costed per tracked item. The baselines of S2 are costed as constant-time implementations with a hash directory and doubly linked lists, with one operation on every miss and one list update on every hit, in place of an inference.
 
 \begin{remark}
 The quantities of the platform model are obtained in different ways, and every reported number is labelled accordingly. Cycle counts are \emph{simulated} with a simulator or compiler performance model of the platform, \emph{modelled} from instruction traces and published instruction timings, or \emph{measured} on a development board when one is available. The functional correctness of a quantized model is \emph{emulated}, by verifying that it reproduces the decisions of the host reference on recorded inputs. Energy is \emph{modelled} through \eqref{eq:energy}, with coefficients taken from datasheets and published measurements.
@@ -381,17 +392,17 @@ The platform influences the caching performance through the time it takes to rea
 The EN has a single processor that serves the triggers of all stages in the order of their release, without preemption. A neural accelerator, when present, is part of this processor, and its effect is contained in $N^\rmsub{npu}_{m,p}$ and in the latency \eqref{eq:latency}.
 \end{assumption}
 
-Only stage triggers wait for the processor. Requests are never queued: each request is looked up when it arrives, in the order of arrival, and the lookup is served ahead of all stage triggers.
+Requests are never delayed by the processor: each request is looked up when it arrives, ahead of all stage triggers. After the lookup, the node updates the history and the indexes and, with a baseline S2, moves a hit item in its lists. This upkeep is a job of $c^\rmsub{req}_p$ cycles with no deadline, which enters the queue below together with the triggers and is costed in the same way.
 
 Let the triggers generated by all stages be indexed by $i=1,2,\dots$ in the order of their release times $q_1\le q_2\le\cdots$. Trigger $i$ belongs to stage $j(i)$, is computed by the implementation $m=m_{j(i)}$ of that stage in the configuration $\bpi$, and requires $n_i$ inferences. Its service time and its energy are
 \begin{equation}
 \begin{aligned}
-\tau_i&=n_i\,\tau_{m,p}+\omega_i\,\tau^\rmsub{wk}_p,\\
-E^\rmsub{dec}_i&=n_i\,E^\rmsub{inf}_{m,p}+\omega_i\,E^\rmsub{wk}_p,
+\tau_i&=n_i\bigl(\tau_{m,p}+\tau^\rmsub{ft}_p\bigr)+\omega_i\,\tau^\rmsub{wk}_p,\\
+E^\rmsub{dec}_i&=n_i\bigl(E^\rmsub{inf}_{m,p}+E^\rmsub{ft}_p\bigr)+\omega_i\,E^\rmsub{wk}_p,
 \end{aligned}
 \label{eq:decision}
 \end{equation}
-where $\omega_i=1$ if $q_i\ge c_{i-1}$, i.e., if the processor is idle, and hence asleep, when trigger $i$ is released, and $\omega_i=0$ otherwise. For a baseline, an inference is one of its per-item operations. Each trigger carries a deadline $\delta_{j(i)}$ relative to its release. The start time $\sigma_i$ and the completion time $c_i$ of trigger $i$ obey the recursion
+where $\omega_i=1$ if $q_i\ge c_{i-1}$, i.e., if the processor is idle, and hence asleep, when trigger $i$ is released, and $\omega_i=0$ otherwise. Here $\tau^\rmsub{ft}_p$ and $E^\rmsub{ft}_p$ are the time and the energy of reading the features of one item from the history and the indexes. For a baseline, an inference is one of its operations and $\tau^\rmsub{ft}_p=E^\rmsub{ft}_p=0$; an upkeep job has $n_i=1$, with $c^\rmsub{req}_p$ cycles in place of an inference. Each trigger carries a deadline $\delta_{j(i)}$ relative to its release. The start time $\sigma_i$ and the completion time $c_i$ of trigger $i$ obey the recursion
 \begin{align}
 \sigma_i&=\max\{q_i,\,c_{i-1}\}, \label{eq:start}\\
 c_i&=\begin{cases}\sigma_i+\tau_i, & \text{if } \sigma_i+\tau_i-q_i\le\delta_{j(i)},\\ c_{i-1}, & \text{otherwise,}\end{cases}
@@ -403,7 +414,7 @@ The deadlines follow from the role of each stage. The admission decision for an 
 
 The processor load of configuration $\bpi$ on platform $p$, i.e., the long-run fraction of time in which the processor is busy, is
 \begin{equation}
-\rho_p(\bpi)=\sum_{j\in\J}\lambda_j\bigl(\bar n_j\,\tau_{m_j,p}+\bar\omega_j\,\tau^\rmsub{wk}_p\bigr),
+\rho_p(\bpi)=\lambda\,\frac{c^\rmsub{req}_p}{\phi_p}+\sum_{j\in\J}\lambda_j\bigl(\bar n_j\,(\tau_{m_j,p}+\tau^\rmsub{ft}_p)+\bar\omega_j\,\tau^\rmsub{wk}_p\bigr),
 \label{eq:utilization}
 \end{equation}
 where $\lambda_j$ is the trigger rate of stage $j$, namely $\lambda$ for S3, the rate of misses and prefetches for S2, and $1/T_j$ for S1 and S4, and $\bar n_j$ and $\bar\omega_j$ are the mean number of inferences per decision and the fraction of decisions that wake the processor. If $\rho_p(\bpi)\ge 1$, the queue described by \eqref{eq:start} and \eqref{eq:recursion} is unstable and a growing share of triggers misses its deadline. The simulator applies \eqref{eq:start} and \eqref{eq:recursion} event by event, and all reported metrics are taken from the simulation; \eqref{eq:utilization} serves to interpret them.
@@ -443,16 +454,16 @@ The energy of the system is spent on the links and on the EN. The links consume 
 E_\rmsub{link}=\sum_{k\in\Kset_\rmsub{te}}E_k+e_\rmsub{b}\,S^\rmsub{pf}.
 \label{eq:link_energy}
 \end{equation}
-The EN spends energy on its decisions, on model updates, and on sleeping between decisions. Let $\mathcal{C}_j$ be the set of decisions of stage $j$ that are completed during the test part, $n_j=|\mathcal{C}_j|$, and let $v_j$ be the number of updates of the model of stage $j$. With the decision energy \eqref{eq:decision}, the update energy \eqref{eq:update}, and the sleep and retention powers of Section~\ref{sec:platform}, the energy of the EN is
+The EN spends energy on its decisions, on model updates, and on sleeping between decisions. Let $\mathcal{C}_j$ be the set of decisions of stage $j$ that are completed during the test part, with the upkeep jobs counted as decisions of S2, $n_j=|\mathcal{C}_j|$, and let $v_j$ be the number of updates of the model of stage $j$. With the decision energy \eqref{eq:decision}, the update energy \eqref{eq:update}, and the sleep and retention powers of Section~\ref{sec:platform}, the energy of the EN is
 \begin{equation}
 \begin{aligned}
 E_\rmsub{EN}={}&\underbrace{\sum_{j\in\J}\sum_{i\in\mathcal{C}_j}E^\rmsub{dec}_i}_{\text{decisions}}
 +\underbrace{\sum_{j\in\J}v_j\,E^\rmsub{upd}_{m_j,p}}_{\text{model updates}}\\
-&+\underbrace{T_\rmsub{te}\Bigl(P^\rmsub{slp}_p+\eta^\rmsub{ret}_p N_\rmsub{h} b_\rmsub{r}+\sum_{j\in\J}P^\rmsub{ret}_{m_j,p}\Bigr)}_{\text{sleep and retention}},
+&+\underbrace{T_\rmsub{te}\Bigl(P^\rmsub{slp}_p+\eta^\rmsub{ret}_p N_\rmsub{h} b_\rmsub{h}(\bpi)+\sum_{j\in\J}P^\rmsub{ret}_{m_j,p}\Bigr)}_{\text{sleep and retention}},
 \end{aligned}
 \label{eq:node_energy}
 \end{equation}
-where $\eta^\rmsub{ret}_p N_\rmsub{h} b_\rmsub{r}$ is the power needed to retain the request history. The last term charges the sleep and retention powers over the whole test part, including the busy time, whose energy is already in $E^\rmsub{dec}_i$. This overestimates $E_\rmsub{EN}$ by the fraction $\rho_p(\bpi)$ of the sleep energy, where $\rho_p(\bpi)$ is the processor load \eqref{eq:utilization}, at most 0.7\% at the nominal request rate of our experiments, and keeps the last term identical for all configurations with the same history length. The energy of the system is
+where $\eta^\rmsub{ret}_p N_\rmsub{h} b_\rmsub{h}(\bpi)$ is the power needed to retain the request history and its indexes. The last term charges the sleep and retention powers over the whole test part, including the busy time, whose energy is already in $E^\rmsub{dec}_i$. This overestimates $E_\rmsub{EN}$ by the fraction $\rho_p(\bpi)$ of the sleep energy, where $\rho_p(\bpi)$ is the processor load \eqref{eq:utilization}, at most 0.7\% at the nominal request rate of our experiments, and keeps the last term identical for all configurations with the same history length. The energy of the system is
 \begin{equation}
 E_\rmsub{sys}=E_\rmsub{EN}+E_\rmsub{link}.
 \label{eq:system_energy}
@@ -482,7 +493,7 @@ $r_k=(t_k,u_k,f_k)$ & Request $k$: time, user, item \\
 $\R$, $\Kset$, $\lambda$ & Trace; its index set; mean request rate of the test part \\
 $\Kset_\rmsub{te}$, $K_\rmsub{te}$, $T_\rmsub{te}$ & Test indices; test requests; test duration \\
 $\Hist(t)$, $N_\rmsub{h}$ & Request history; its length \\
-$b_\rmsub{r}$ & Memory occupied by one stored request \\
+$b_\rmsub{r}$, $b_\rmsub{h}(\bpi)$ & Bytes of a history entry; with its index share \\
 $h_k$ & Hit indicator of request $k$ \\
 $d_k$, $E_k$ & Delay and link energy of request $k$ \\
 $\M_j$, $b_j$ & Candidate models; baseline of stage $j$ \\
@@ -670,7 +681,7 @@ The profile entries come from three kinds of sources, and each reported number c
 
 The memory capacities $M^\rmsub{fl}_p$ and $M^\rmsub{ram}_p$, the clock frequencies, and the operator sets $\mathcal{O}_p$ are taken from the datasheets and from the toolchain of each platform. The reserved memory consists of the firmware, for which we assume 32~KB of flash and 4~KB of RAM on every platform, and the cache index. For a cache that holds up to $n_\rmsub{x}$ items, each with an index entry of $b_\rmsub{x}=8$ bytes, the index occupies $n_\rmsub{x}b_\rmsub{x}$ bytes of RAM. We size the index for twice the number of items of mean size that fit in the cache, $n_\rmsub{x}=\lceil 2C/\bar s\rceil$, which gives $n_\rmsub{x}=95$ and $M^\rmsub{ram}_0=4.7$~KB for the nominal cache of the synthetic trace.
 
-The cycle counts $N^\rmsub{cpu}_{m,p}$ and $N^\rmsub{npu}_{m,p}$ come from the source listed in Table~\ref{tab:platforms}. For Classes~1 and~2, we implemented the int8 kernels with the arithmetic of the TensorFlow Lite int8 reference scheme: int8 products, int32 accumulation with bias, fixed-point requantization, and ReLU by clamping. On the Cortex-M4, the inner product uses the SXTB16 and SMLAD instructions on operand pairs, as in CMSIS-NN \cite{lai2018}. The kernels are compiled with GCC at optimization level \texttt{-O2} and executed in QEMU \cite{bellard2005} on its Arm MPS2 models of the Cortex-M3 and the Cortex-M4, with one instruction per translation block, so that the execution log lists every executed instruction. Each instruction in the measured region is costed with the instruction timings of the technical reference manuals \cite{arm_m3trm,arm_m4trm}. Neighbouring single loads and stores are pipelined, and every taken branch is charged a pipeline refill of two cycles. On the STM32F103 at 72~MHz, the flash has two wait states \cite{st_f103}; we charge them on every taken branch and assume that the prefetch buffer hides them on sequential fetches. The resulting counts are modelled cycle counts, which board measurements can later replace.
+The cycle counts $N^\rmsub{cpu}_{m,p}$ and $N^\rmsub{npu}_{m,p}$ come from the source listed in Table~\ref{tab:platforms}. For Classes~1 and~2, we implemented the int8 kernels with the arithmetic of the TensorFlow Lite int8 reference scheme: int8 products, int32 accumulation with bias, fixed-point requantization, and ReLU by clamping. On the Cortex-M4, the inner product uses the SXTB16 and SMLAD instructions on operand pairs, as in CMSIS-NN \cite{lai2018}. The kernels are compiled with GCC at optimization level \texttt{-O2} and executed in QEMU \cite{bellard2005} on its Arm MPS2 models of the Cortex-M3 and the Cortex-M4, with one instruction per translation block, so that the execution log lists every executed instruction. Each instruction in the measured region is costed with the instruction timings of the technical reference manuals \cite{arm_m3trm,arm_m4trm}. Neighbouring single loads and stores are pipelined, and every taken branch is charged a pipeline refill of two cycles. On the STM32F103 at 72~MHz, the flash has two wait states \cite{st_f103}; we charge them on every taken branch and assume that the prefetch buffer hides them on sequential fetches. The resulting counts are modelled cycle counts, which board measurements can later replace. The data structures of Section~\ref{sec:platform} and the constant-time baselines of S2 are written in C and costed in the same way. On the Cortex-M4, the upkeep of a request takes 148 cycles, or 197 with the user index, reading the features of one item 122, a miss under ARC 341, a miss under LRU 204, and a hit 76; on the Cortex-M3, these take 176, 247, 155, 392, 240, and 83 cycles. LFU is costed as LRU, since its constant-time form also keeps doubly linked lists.
 
 For Class~3, Arm's fixed virtual platforms execute firmware functionally but are not cycle-accurate \cite{arm_fastmodels}, so we take the accelerator cycles from the performance estimate that the Vela compiler reports for each compiled model \cite{arm_vela}. We use Vela~5.2 with its \texttt{Ethos\_U55\_Deep\_Embedded} system configuration and the \texttt{Sram\_Only} memory mode, which places weights and activations in on-chip SRAM, as in the tightly coupled memory of the device. Arm presents these estimates as guidance for the compiler rather than accurate figures \cite{arm_vela}, so we treat them as approximate. Work that runs on the Cortex-M55, namely the baselines and the pass of S3 over the history, is costed by the Class~2 model at the clock of the device, which we treat as a conservative estimate. For Class~4, the cluster executes a model with $n_m$ MAC operations in $\lceil n_m/r\rceil$ cycles, where $r=6.3$ MACs per cycle follows from the measured throughput of a quantized CIFAR-10 network with PULP-NN on GAP8, 1.07~GMAC/s at 170~MHz \cite{garofalo2020}. Work that runs on the fabric controller, namely the baselines and the pass of S3 over the history, is costed by the Class~1 model, since both the fabric controller and the Cortex-M3 are single-issue 32-bit cores. This is an approximation, because the model does not use the instruction-set extensions of the fabric controller.
 
@@ -688,13 +699,13 @@ Entry & Class 1 & Class 2 & Class 3 & Class 4 \\
 \midrule
 $\phi_p$ / $\phi^\rmsub{npu}_p$ (MHz) & 72 / -- & 168 / -- & 160 / 160 & 170 / 170 \\
 $M^\rmsub{fl}_p$ / $M^\rmsub{ram}_p$ (KB) & 128 / 20 & 1024 / 192 & 5632 / 512 & ext. / 512 \\
-$e^\rmsub{cpu}_p$ (pJ/cycle) & 1238 & 786 & 95.7 & 383 \\
-$e^\rmsub{npu}_p$ (pJ/cycle) & -- & -- & 95.7$^\dagger$ & 383$^\dagger$ \\
-$P^\rmsub{slp}_p$ ($\mu$W) & 46.2 & 924 & 84.5 & 30 \\
-$\tau^\rmsub{wk}_p$ ($\mu$s) & 5.4 & 110 & 4 & 0$^\ddagger$ \\
-$E^\rmsub{wk}_p$ ($\mu$J) & 0.48 & 14.5 & 0.06 & 0$^\ddagger$ \\
+$e^\rmsub{cpu}_p$ (pJ/cycle) & 1238$^\rmsub{D}$ & 786$^\rmsub{D}$ & 95.7$^\rmsub{D}$ & 383$^\rmsub{P}$ \\
+$e^\rmsub{npu}_p$ (pJ/cycle) & -- & -- & 95.7$^\rmsub{R}$ & 383$^\rmsub{P}$ \\
+$P^\rmsub{slp}_p$ ($\mu$W) & 46.2$^\rmsub{D}$ & 924$^\rmsub{D}$ & 84.5$^\rmsub{V}$ & 30$^\rmsub{P}$ \\
+$\tau^\rmsub{wk}_p$ ($\mu$s) & 5.4$^\rmsub{D}$ & 110$^\rmsub{D}$ & 4$^\rmsub{V}$ & 0$^\rmsub{A}$ \\
+$E^\rmsub{wk}_p$ ($\mu$J) & 0.48$^\rmsub{D}$ & 14.5$^\rmsub{D}$ & 0.06$^\rmsub{V}$ & 0$^\rmsub{A}$ \\
 \bottomrule
-\multicolumn{5}{@{}l@{}}{\footnotesize $^\dagger$Derived from published ratios or averages. $^\ddagger$Not published; set to zero.}
+\multicolumn{5}{@{}p{\columnwidth}@{}}{\footnotesize Source: D datasheet; V vendor measurement; P derived from a published measurement; R derived from a vendor ratio; A assumed, as the value is not published. Clocks and memories are from the datasheets.}
 \end{tabular*}
 \end{table}
 
@@ -755,7 +766,7 @@ Stage S1 scores the items that the EN tracks, namely the items in the history. F
 
 Stage S2 follows the feature design of LRB \cite{song2020}, adapted to the memory of a microcontroller. The input for item $f$ consists of the logarithms of the gaps between its last $n_\delta=4$ requests in the history, of its size, and of its request count in the history. The model predicts whether the item is requested again within a horizon $W_2$. A fetched item is admitted if this probability is at least $\theta_2=0.3$. To evict, the model scores a random sample of $n_\rmsub{e}=16$ cached items and evicts the item with the lowest score, repeating until the admitted item fits. One decision of S2 thus costs $1+n_\rmsub{e}$ inferences. When a decision misses its deadline, the item is inserted with the admission and eviction of the baseline $b_2$.
 
-Stage S3 scores the $N^\rmsub{c}_3=8$ items that most often followed the user's latest item $f$ in the history. For candidate $c$, the input consists of the logarithms of the number of times $c$ followed $f$ and of the number of transitions out of $f$, the share of the transitions out of $f$ that lead to $c$, and the logarithms of the request count of $c$ in the history, of its size, and of the time since its last request. The output is the probability that $c$ is the next item of the user. A classifier over the whole catalogue would need an output layer that grows with the number of items and enough examples of every item to learn it. The candidate scorer has the size of the S2 model and learns how the statistics of a transition translate into a probability, so it needs neither. The candidates are found in one pass over the history that keeps the latest item of every user. This pass runs on the processor of every platform, and we charge it the cycles per entry of the LFU scan of Table~\ref{tab:cycles}. One decision of S3 thus costs $N^\rmsub{c}_3$ inferences and one pass over $N_\rmsub{h}$ entries.
+Stage S3 scores the $N^\rmsub{c}_3=8$ items that most often followed the user's latest item $f$ in the history. For candidate $c$, the input consists of the logarithms of the number of times $c$ followed $f$ and of the number of requests that followed $f$, the share of those requests that went to $c$, and the logarithms of the request count of $c$ in the history, of its size, and of the time since its last request. The output is the probability that $c$ is the next item of the user. A classifier over the whole catalogue would need an output layer that grows with the number of items and enough examples of every item to learn it. The candidate scorer has the size of the S2 model and learns how the statistics of a transition translate into a probability, so it needs neither. The candidates and their counts are found in one pass over the history, which follows for every request of $f$ the link to the next request of the same user (Section~\ref{sec:platform}). This pass runs on the processor of every platform, and we charge it the cycles per entry of the LFU scan of Table~\ref{tab:cycles}. One decision of S3 thus costs $N^\rmsub{c}_3$ inferences and one pass over $N_\rmsub{h}$ entries.
 
 Stage S4 predicts, for every user in the two cells adjacent to the coverage area, whether the user will enter the coverage area within the horizon $W_4$, from its current cell, the time it has spent there, the number of its past visits to the coverage area, its last $Q_4=3$ cells, and the time of day. A user is predicted to arrive if the probability is at least $\theta_4$. For every predicted user, the prefetch candidates are chosen from the user's latest item as described in Section~\ref{sec:pipeline}: by the S3 model if S3 is learned, and otherwise the $N^\rmsub{pf}_4=2$ items that most often followed that item.
 
@@ -772,7 +783,7 @@ Stage & Input per inference & Output & Synthetic & MovieTweetings \\
 \midrule
 S1 & Window counts of one item & Request within $W_1$ & 0.73 / 0.73 / 0.73 & 0.84 / 0.84 / 0.84 \\
 S2 & Request gaps, size, count of one item & Request within $W_2$ & 0.84 / 0.85 / 0.85 & 0.92 / 0.93 / 0.93 \\
-S3 & Transition counts, share, count, size, recency of a candidate & Candidate is the next item & 0.79 / 0.82 / 0.82 & 0.76 / 0.80 / 0.80 \\
+S3 & Successor counts, share, count, size, recency of a candidate & Candidate is the next item & 0.79 / 0.82 / 0.82 & 0.76 / 0.80 / 0.80 \\
 S4 & Last $Q_4$ cells, dwell time, visits & Entry within $W_4$ & 0.54 / 0.72 / 0.74 & -- \\
 \bottomrule
 \multicolumn{5}{@{}l@{}}{\scriptsize AUC: area under the ROC curve on the validation part. S4 is not evaluated on MovieTweetings, which has no user locations.}
@@ -812,7 +823,7 @@ S4 MLP-L & 4,736 & 10.7 & 58,170 & 24,551 & 1,327 & 1,303 & 1,303 & 753 \\
 
 \subsection{Simulator and Its Validation}
 
-The simulator is an event-driven implementation of the system model, written in MATLAB and executed with GNU Octave. It replays a trace, maintains the cache, the history, and the processor queue, and applies \eqref{eq:start} and \eqref{eq:recursion} to every trigger. The decisions of the models are computed by their host implementations, whose agreement with the quantized models is reported in Section~\ref{sec:platforms}. The non-learned baseline $b_2$ is chosen on the validation part among LRU, LFU, and a byte-based version of ARC, in which the lists and the target size are measured in bytes; ARC reaches a validation hit ratio of 0.204, LFU 0.203, and LRU 0.102, so $b_2$ is ARC.
+The simulator is an event-driven implementation of the system model, written in MATLAB and executed with GNU Octave. It replays a trace, maintains the cache, the history, and the processor queue, and applies \eqref{eq:start} and \eqref{eq:recursion} to every trigger. To save simulation time, the successor counts of S3 are kept in a table that is updated as requests enter and leave the history; it gives exactly the counts of the pass over the history that the node is charged for, and its memory is not part of the node. The decisions of the models are computed by their host implementations, whose agreement with the quantized models is reported in Section~\ref{sec:platforms}. The non-learned baseline $b_2$ is chosen on the validation part among LRU, LFU, and a byte-based version of ARC, in which the lists and the target size are measured in bytes; ARC reaches a validation hit ratio of 0.204, LFU 0.203, and LRU 0.102, so $b_2$ is ARC.
 
 We validate the simulator in two ways. First, for LRU under independent requests for 2,000 items of equal size drawn from a Zipf law with exponent 0.8, the simulated hit ratio over 200,000 requests differs from Che's approximation \cite{che2002} by at most 0.0021 for cache sizes between 20 and 400 items. Second, for Poisson triggers with a constant service time and no deadline, the simulated mean waiting time differs from the Pollaczek--Khinchine value $\rho\,\tau/\bigl(2(1-\rho)\bigr)$ \cite{kleinrock1975} by at most 1.4\% for loads $\rho\in\{0.2,0.5,0.8\}$.
 
@@ -837,13 +848,14 @@ Table~\ref{tab:params} lists the parameters of the simulations. The cache capaci
 Parameter & Values \\
 \midrule
 Cache capacity $C$ & 1\% of unique test bytes (1.43~MB) \\
-Rate scaling $\gamma$ & $\tfrac{1}{16},\tfrac14,\mathbf{1},4,16,64,256$ \\
+Rate scaling $\gamma$ (links scaled too) & $\tfrac{1}{16},\tfrac14,\mathbf{1},4,16,64,256$ \\
 Periods $T_1$, $T_4$ & 600~s, 300~s \\
 Horizons $W_1$, $W_2$, $W_4$ & 600~s, 3600~s, 600~s \\
 Thresholds $\theta_2$, $\theta_3$, $\theta_4$ & 0.3, 0.15, 0.2 \\
 Prefetch lengths $N^\rmsub{pf}_1$, $L$, $N^\rmsub{pf}_4$ & 5, 2, 2 per predicted user \\
 S3 candidates $N^\rmsub{c}_3$ & 8 \\
-History bound $N^\infty_\rmsub{h}$, entry $b_\rmsub{r}$ & 20,000 requests, 8~bytes \\
+History bound $N^\infty_\rmsub{h}$ & 20,000 requests \\
+Entry $b_\rmsub{r}$, slot $b_\rmsub{i}$, load $\ell$, $M^\rmsub{succ}$ & 12~B, 8~B, 0.75, 256~B \\
 Access link $d_\rmsub{a}$, $R_\rmsub{a}$ & 5~ms, 10~Mb/s$^\ast$ \\
 Backhaul $d_\rmsub{b}$, $R_\rmsub{b}$ & 50~ms, 2~Mb/s$^\ast$ \\
 Link energies $e_\rmsub{a}$, $e_\rmsub{b}$ & 0.1~$\mu$J/B, \textbf{1}~$\mu$J/B$^\ast$ \\
@@ -891,6 +903,24 @@ S4, $\Delta H^A_4$ & Varies (3/5): $-0.07\pm0.15$ & Varies: $-0.00\pm0.10$ & Var
 \bottomrule
 \multicolumn{5}{@{}l@{}}{\scriptsize Selected model (S: MLP-S; L: MLP-L; Lin: linear; Varies: differs between seeds) and gain in percentage points; $G_j$ in joules over the 14.4-h test part.}\\
 \multicolumn{5}{@{}l@{}}{\scriptsize $(k/S)$: a model is selected in $k$ of the $S$ seeds, and the gains are the means over these seeds. Baseline: no model is selected in most seeds.}
+\end{tabular*}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Ablations on the Test Part: Change of the Hit Ratio (Points) / System Energy Saved (J) with Respect to ARC (Mean $\pm$ 95\% Confidence Half-Width)}
+\label{tab:ablation}
+\footnotesize
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
+\toprule
+& \multicolumn{4}{c}{Synthetic trace} & \multicolumn{2}{c}{MovieTweetings} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+Configuration & Class 1 & Class 2 & Class 3 & Class 4 & Class 1 & Class 3 \\
+\midrule
+%<TAB:ablation>
+%</TAB:ablation>
+\bottomrule
+\multicolumn{7}{@{}l@{}}{\scriptsize Markov prefetch: the $L=2$ most frequent successors of the user's latest item in the history that followed it at least twice. S2: the selected S2 model; S3: the S3 model of $\bpi^H_p$.}
 \end{tabular*}
 \end{table*}
 
@@ -976,9 +1006,25 @@ Across the sweep from 0.03 to 136~requests/s, made with the first seed, no S2 de
 \label{fig:breakeven}
 \end{figure}
 
+\begin{table}[t]
+\centering
+\caption{System Energy Saved by the Selected S2 Model ($G_2$) and by $\bpi^\star_p$ ($G^\star$) over the Test Part, and Break-Even $e^\star_\rmsub{b}$, When the Least Certain Profile Entries Vary}
+\label{tab:sens}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}clcccc@{}}
+\toprule
+Cl. & Entry & Change & $G_2$ (J) & $G^\star$ (J) & $e^\star_\rmsub{b}$ (nJ/B) \\
+\midrule
+%<TAB:sens>
+%</TAB:sens>
+\bottomrule
+\end{tabular*}
+\end{table}
+
 \subsection{Sensitivity (RQ5)}\label{sec:rq5}
 
-Fig.~\ref{fig:window} shows the windowed hit ratio $H_\ell$ of the baseline and of both pipelines on Class~3 over the test part, which spans two popularity reshuffles. The hit-ratio-oriented pipeline is above the baseline in all 14 full windows, by 3.7 points on average, and the energy-neutral pipeline in 13, by 1.9 points. After the second reshuffle, the gap of $\bpi^\star_p$ closes for about two hours and that of $\bpi^H_p$ narrows to 1.3 points. Both recover without retraining, because the features of S2 and S3 describe the recent requests of each item and the recent transitions between items rather than their identities. Table~\ref{tab:cache} shows how the two pipelines behave as the cache grows from 0.5\% to 5\% of the unique test bytes; the models and pipelines are those selected at the nominal size. On Class~3, both pipelines gain at every size: $\bpi^\star_p$ by 2.5 to 2.9 points and $\bpi^H_p$ by 3.6 to 5.0 points. Relative to the baseline, the gain is largest for small caches, 19\% and 30\% at 0.5\%, where every admission decision matters most. Class~2 behaves like Class~3. On Class~1, the gains shrink as the cache grows and vanish for $\bpi^\star_p$ at 5\%, with a wide confidence interval. The cache index of a larger cache takes RAM from the history, which falls from 2,000 requests at 0.5\% to 1,540 at 5\%, about 48~min of demand, while the larger cache keeps items for longer than that; S2 then sees many cached items without a recorded request. On the smallest platform, memory thus limits the cache size at which a learned admission policy helps.
+Fig.~\ref{fig:window} shows the windowed hit ratio $H_\ell$ of the baseline and of both pipelines on Class~3 over the test part, which spans two popularity reshuffles. The hit-ratio-oriented pipeline is above the baseline in all 14 full windows, by 3.7 points on average, and the energy-neutral pipeline in 13, by 1.9 points. After the second reshuffle, the gap of $\bpi^\star_p$ closes for about two hours and that of $\bpi^H_p$ narrows to 1.3 points. Both recover without retraining, because the features of S2 and S3 describe the recent requests of each item and the recent successions between items rather than their identities. Table~\ref{tab:cache} shows how the two pipelines behave as the cache grows from 0.5\% to 5\% of the unique test bytes; the models and pipelines are those selected at the nominal size. On Class~3, both pipelines gain at every size: $\bpi^\star_p$ by 2.5 to 2.9 points and $\bpi^H_p$ by 3.6 to 5.0 points. Relative to the baseline, the gain is largest for small caches, 19\% and 30\% at 0.5\%, where every admission decision matters most. Class~2 behaves like Class~3. On Class~1, the gains shrink as the cache grows and vanish for $\bpi^\star_p$ at 5\%, with a wide confidence interval. The cache index of a larger cache takes RAM from the history, which falls from 2,000 requests at 0.5\% to 1,540 at 5\%, about 48~min of demand, while the larger cache keeps items for longer than that; S2 then sees many cached items without a recorded request. On the smallest platform, memory thus limits the cache size at which a learned admission policy helps.
 
 \begin{figure}[t]
 \centering
@@ -1123,9 +1169,9 @@ The simulator computes the decisions on the host. Their agreement with the int8 
 
 \subsection{Construct Validity}
 
-The energy of the EN is modelled, not measured. The model \eqref{eq:energy} is linear in the cycle counts and uses currents at one operating point, so it does not capture the dependence of the current on the executed instructions or on the temperature. The accelerator energy of Class~3 is derived from vendor ratios, and the energy of Class~4 is an average over a whole network at one operating point. The link parameters and energies are assumptions; we therefore report the break-even backhaul energy rather than a single verdict.
+The energy of the EN is modelled, not measured, and no result in this paper comes from a board. The model \eqref{eq:energy} is linear in the cycle counts and uses currents at one operating point, so it does not capture the dependence of the current on the executed instructions or on the temperature. The accelerator energy of Class~3 is derived from vendor ratios, its processor cycles come from the Cortex-M4 model, the energy of Class~4 is an average over a whole network at one operating point, and its wake-up energy is set to zero because it is not published. Section~\ref{sec:rq5} varies these entries over wide ranges; the gains that change sign within those ranges are the ones whose confidence intervals already include zero. Measurements on the boards, with the firmware kernels released with this paper, are needed to confirm the energy results. The link parameters and energies are assumptions; we therefore report the break-even backhaul energy rather than a single verdict.
 
-The delay model assumes store-and-forward transfers and uncongested links (Assumption~\ref{as:links}). Store-and-forward overestimates the delay of a miss compared with a node that forwards bytes as they arrive, so the reported reductions in delay are upper bounds on those of such a node. Belady's rule is reported as a reference and is not an upper bound for items of different sizes. The hit ratio and the byte hit ratio measure the caching performance but not the quality of experience of the users.
+The delay model assumes store-and-forward transfers and uncongested links (Assumption~\ref{as:links}). Store-and-forward overestimates the delay of a miss compared with a node that forwards bytes as they arrive, so the reported reductions in delay are upper bounds on those of such a node. The links are not congested at the nominal rate, and the rate sweep scales them with the request rate; a node whose backhaul is shared or saturated would see larger delays and could favour a different admission policy. Belady's rule is reported as a reference and is not an upper bound for items of different sizes. The hit ratio and the byte hit ratio measure the caching performance but not the quality of experience of the users.
 
 \subsection{External Validity}
 
