@@ -97,7 +97,7 @@ Changes in response to a review of version 1:
 - **Energy sensitivity** (`sens_abl.py`): the runs record extra CPU cycles, accelerator cycles and wake-ups, so the gains under other energy profiles follow without rerunning.
 - The successor counts of S3 are kept in a simulator-side table that gives the same counts as the history pass that the node is charged for.
 
-Version 1 is kept in the `v1` branch of this repository.
+Version 1 is commit `91cfabb` (`git checkout 91cfabb`).
 
 ## Folders
 
